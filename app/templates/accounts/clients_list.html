@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Clients · Torque Digital{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>Clients</h1>
+    <p class="note">Admin only — every client profile is listed here.</p>
+  </div>
+  <div class="toolbar">
+    <form method="get" action="{% url 'clients_list' %}">
+      <input type="search" name="q" value="{{ query }}" placeholder="Search name, company, phone or username" aria-label="Search clients">
+      <button class="btn" type="submit">Search</button>
+      {% if query %}<a class="btn quiet" href="{% url 'clients_list' %}">Clear</a>{% endif %}
+    </form>
+  </div>
+  {% if clients %}
+    <div class="table-wrap">
+      <table class="list">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Company</th>
+            <th>Phone</th>
+            <th>Username</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for client in clients %}
+            <tr>
+              <td><a href="{% url 'clients_detail' client.pk %}">{{ client.name|default:client.user.username }}</a></td>
+              <td>{{ client.company|default:"—" }}</td>
+              <td>{{ client.phone|default:"—" }}</td>
+              <td>{{ client.user.username }}</td>
+              <td>{{ client.created|date:"j M Y" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No client profiles match that search.</p>
+  {% endif %}
+{% endblock %}

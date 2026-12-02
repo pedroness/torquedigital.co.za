@@ -1,0 +1,58 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Torque Digital{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+  {% block extra_css %}{% endblock %}
+  <link rel="icon" type="image/png" href="{% static 'img/torque-digital-logo-nav.png' %}">
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="{% url 'home' %}" aria-label="Torque Digital">
+      <img src="{% static 'img/torque-digital-logo-nav-crop.png' %}" alt="Torque Digital">
+    </a>
+    <div class="sp"></div>
+    {% if user.is_authenticated %}
+      <a class="pill{% if nav_section == 'rollouts' %} active{% endif %}" href="{% url 'rollouts' %}">Rollouts</a>
+      <a class="pill{% if nav_section == 'agents' %} active{% endif %}" href="{% url 'agents' %}">Agents</a>
+      <a class="pill{% if nav_section == 'companies' %} active{% endif %}" href="{% url 'companies' %}">Companies</a>
+      {% if is_admin %}
+        <a class="pill{% if nav_section == 'clients' %} active{% endif %}" href="{% url 'clients_list' %}">Clients</a>
+      {% endif %}
+      <details class="avatar-menu">
+        <summary class="avatar" title="Account">{{ user_initials }}</summary>
+        <div class="menu" role="menu">
+          <a href="{% url 'profile' %}" role="menuitem">Profile</a>
+          <a href="{% url 'password_change' %}" role="menuitem">Change password</a>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" role="menuitem">Sign out</button>
+          </form>
+        </div>
+      </details>
+    {% else %}
+      <nav class="public-nav" aria-label="Site">
+        <a href="{% url 'home' %}#services">Services</a>
+        <a href="{% url 'home' %}#how">How it works</a>
+        <a href="{% url 'home' %}#pricing">Pricing</a>
+        <a href="{% url 'home' %}#about">About</a>
+      </nav>
+      <a class="btn-nav signin{% if nav_section == 'login' %} active{% endif %}" href="{% url 'login' %}">Sign in</a>
+      <a class="btn-nav apply" href="{% url 'home' %}#apply">Apply for a quote</a>
+    {% endif %}
+  </header>
+  <main class="board-wrap{% if public_page or nav_section == 'home' %} is-public{% endif %}">
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,74 @@
+# Environment variables — never commit secrets.
+# Ignore every .env* file except the committed template.
+.env
+.env.*
+!.env.example
+
+# Python
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# IDEs and editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*.sublime-workspace
+*.sublime-project
+
+# Logs and databases
+*.log
+*.sqlite
+*.sqlite3
+*.db
+app/*.sqlite
+app/*.sqlite3
+app/*.db
+
+# Media uploaded at runtime (keep the folder via .gitkeep)
+app/media/*
+!app/media/.gitkeep
+app/staticfiles/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Testing
+coverage/
+.coverage
+htmlcov/
+.tox/
+.pytest_cache/
+
+# Backups
+backups/
+*.bak
+*.tmp
+*.temp

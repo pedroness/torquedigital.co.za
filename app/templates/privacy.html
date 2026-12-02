@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Privacy Policy · Torque Digital{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/public.css' %}">
+{% endblock %}
+{% block content %}
+<!-- This is a general template and should be reviewed by a legal professional. -->
+<article class="legal-page">
+  <div class="public-inner legal-inner">
+    <h1>Privacy Policy</h1>
+    <p>This policy explains how Torque Digital (“we”, “us”, “our”), a business based in Johannesburg, South Africa, collects, uses and protects personal information. We handle personal information in line with the Protection of Personal Information Act 4 of 2013 (POPIA).</p>
+
+    <h2>Who we are</h2>
+    <p>Torque Digital provides AI agent teams and workflow automations for businesses. You can contact us at <a href="mailto:hello@torquedigital.co.za">hello@torquedigital.co.za</a>.</p>
+
+    <h2>What personal information we collect</h2>
+    <p>We collect only what we need to assess an application, provide a quote, set up a client account and deliver our services. This may include:</p>
+    <ul>
+      <li>From the application form: name, email address, company name, company size, modules of interest, and project notes (what you want to automate).</li>
+      <li>From client accounts: name, email address, company, phone number (if provided), and login details (username and a hashed password).</li>
+    </ul>
+    <p>We do not ask for more information than is needed for these purposes.</p>
+
+    <h2>Why we collect it and the lawful basis</h2>
+    <p>We use this information to:</p>
+    <ul>
+      <li>review your application and assess the modules that may fit your business;</li>
+      <li>prepare a tailored quote;</li>
+      <li>create and administer a client account;</li>
+      <li>communicate with you about a project, support or changes to this policy; and</li>
+      <li>meet our legal obligations.</li>
+    </ul>
+    <p>Where POPIA requires a justification, we rely on your consent (for example, when you submit the application form), on the need to take steps at your request before entering into a contract, on performance of a contract once we work together, and on our legitimate interests in running and securing the service — provided those interests do not override your rights.</p>
+
+    <h2>How we store and protect information</h2>
+    <p>Personal information is stored on secure servers. Access is limited to staff who need it to assess applications, support clients or administer the service. We use technical and organisational measures appropriate to the risk, including access controls and encrypted connections where the service is delivered over the internet. Passwords for client accounts are stored in hashed form, not as plain text.</p>
+
+    <h2>How long we keep it</h2>
+    <p>We keep application information for as long as we need it to assess your request, follow up with a quote, and keep a reasonable record of that process. Client account information is kept for as long as the account is active and for a limited period afterwards if we need it for support, billing or legal reasons. We then delete or de-identify the information, unless a longer period is required by law.</p>
+
+    <h2>Sharing</h2>
+    <p>We do not sell your personal information. We share it only with service providers who process it on our behalf (for example hosting, email delivery or similar infrastructure), and only as needed to run the service, or if we are required to do so by law. Those providers are expected to protect the information and to use it only for the work we have asked them to do.</p>
+
+    <h2>Cookies</h2>
+    <p>We use only session and authentication cookies needed for the site to work: to keep you signed in, to protect forms (including the math captcha and security tokens), and to maintain a session while you use the service. We do not use advertising or third-party tracking cookies.</p>
+
+    <section id="popia">
+      <h2>POPIA notice and your rights</h2>
+      <p>If we process your personal information, you have rights under POPIA. These include the right to:</p>
+      <ul>
+        <li>access the personal information we hold about you;</li>
+        <li>ask us to correct or update information that is inaccurate or incomplete;</li>
+        <li>ask us to delete information where we no longer have a lawful reason to keep it; and</li>
+        <li>object to us processing your information in certain circumstances, and to withdraw consent where processing is based on consent.</li>
+      </ul>
+      <p>To use these rights, or to ask a question about this policy, contact our Information Officer at <a href="mailto:hello@torquedigital.co.za">hello@torquedigital.co.za</a>.</p>
+      <p>You also have the right to lodge a complaint with the Information Regulator (South Africa) if you believe your personal information has not been handled in line with POPIA. Visit <a href="https://inforegulator.org.za" rel="noopener noreferrer">inforegulator.org.za</a> for contact details and how to complain.</p>
+    </section>
+
+    <p class="legal-updated">Last updated: 3 December 2026</p>
+  </div>
+</article>
+{% include "includes/public_footer.html" %}
+{% endblock %}

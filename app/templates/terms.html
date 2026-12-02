@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Terms of Service · Torque Digital{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/public.css' %}">
+{% endblock %}
+{% block content %}
+<!-- This is a general template and should be reviewed by a legal professional. -->
+<article class="legal-page">
+  <div class="public-inner legal-inner">
+    <h1>Terms of Service</h1>
+    <p>These terms govern your use of the Torque Digital website and, where we agree to work together, the services we provide. By using this site or submitting an application, you agree to these terms.</p>
+
+    <h2>Scope of services</h2>
+    <p>Torque Digital sets up AI agent teams, connectors and workflow automations for businesses. The specific modules, deliverables and support included in an engagement are those set out in a quote we issue to you, and in any written agreement that follows.</p>
+
+    <h2>Applications, assessment and quotes</h2>
+    <p>A price is given only after you submit an application and we have assessed your needs. Pricing is by module and is sized to your business. Nothing on this website is an offer, a fixed package price or an hourly rate. A quote is valid only for the period stated on it, and work starts only when we have both agreed in writing.</p>
+
+    <h2>Client responsibilities</h2>
+    <p>You agree to provide a reasonably accurate picture of how work is done today, the tools you use, and the access needed for the modules we agree to set up. You are responsible for the accounts, permissions and data you grant us access to, and for any decisions you make based on the output of a workflow or agent.</p>
+
+    <h2>Accounts</h2>
+    <p>If we create a client account for you, you must keep your login details confidential and tell us promptly if you think they have been misused. You are responsible for activity that takes place under your account, unless it results from a security failure on our side.</p>
+
+    <h2>Intellectual property</h2>
+    <p>We retain ownership of our underlying tools, methods, playbooks and platform. Subject to payment of the agreed fees, you receive the rights described in your quote or agreement to use the workflows and configurations we set up for your business. Pre-existing material you provide remains yours.</p>
+
+    <h2>Confidentiality</h2>
+    <p>Each party will keep confidential information received from the other in confidence and use it only to perform the engagement, except where disclosure is required by law or the information is already public through no fault of the receiving party.</p>
+
+    <h2>Limitation of liability</h2>
+    <p>The website and any information on it are provided as a general introduction to our services. To the extent permitted by South African law, we are not liable for indirect or consequential loss, or for loss of profit, revenue, data or business opportunity, arising from your use of the site or from an engagement, except where liability cannot be excluded (including for fraud, or for death or personal injury caused by negligence). Our total liability for a paid engagement is limited to the fees you paid for the module or work giving rise to the claim, unless a written agreement says otherwise.</p>
+
+    <h2>Termination</h2>
+    <p>Either party may end an engagement as set out in the applicable quote or agreement. We may suspend or close a client account if these terms are materially breached, if we are required to do so by law, or if the account is inactive and we have given reasonable notice. Provisions that should reasonably survive termination (including confidentiality, intellectual property and limitation of liability) will do so.</p>
+
+    <h2>Governing law</h2>
+    <p>These terms are governed by the laws of the Republic of South Africa. The South African courts have jurisdiction over any dispute arising out of them, subject to any dispute process set out in a written agreement between us.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about these terms can be sent to <a href="mailto:hello@torquedigital.co.za">hello@torquedigital.co.za</a> or via our <a href="{% url 'contact' %}">contact page</a>.</p>
+
+    <p class="legal-updated">Last updated: 3 December 2026</p>
+  </div>
+</article>
+{% include "includes/public_footer.html" %}
+{% endblock %}

@@ -1,0 +1,60 @@
+{% load static %}
+<footer class="site-footer">
+  <div class="public-inner footer-grid">
+    <div class="footer-brand">
+      <a class="logo footer-logo" href="{% url 'home' %}" aria-label="Torque Digital">
+        <img src="{% static 'img/torque-digital-logo-nav-crop.png' %}" alt="Torque Digital">
+      </a>
+      <!-- TODO: add real social URLs -->
+      <ul class="footer-social">
+        <li>
+          <a href="#" aria-label="LinkedIn">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M4.98 3.5C4.98 4.88 3.88 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.22 8.25h4.56V24H.22V8.25zM8.34 8.25h4.37v2.14h.06c.61-1.16 2.1-2.38 4.32-2.38 4.62 0 5.47 3.04 5.47 6.99V24h-4.56v-7.75c0-1.85-.03-4.22-2.57-4.22-2.57 0-2.97 2.01-2.97 4.09V24H8.34V8.25z"/>
+            </svg>
+          </a>
+        </li>
+        <li>
+          <a href="#" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98C23.99 15.67 24 15.26 24 12s-.01-3.67-.07-4.95C23.73 2.69 21.31.27 16.95.07 15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.41-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/>
+            </svg>
+          </a>
+        </li>
+        <li>
+          <a href="#" aria-label="X">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M18.24 2H21.5l-7.5 8.57L22.75 22h-6.59l-5.16-6.75L5.3 22H2.02l8.03-9.17L1.5 2h6.76l4.66 6.18L18.24 2zm-1.16 18.06h1.81L7.01 3.84H5.07l12.01 16.22z"/>
+            </svg>
+          </a>
+        </li>
+      </ul>
+    </div>
+    <nav class="footer-col" aria-labelledby="footer-company">
+      <h2 id="footer-company">Company</h2>
+      <a href="{% url 'home' %}#about">About</a>
+      <a href="{% url 'home' %}#how">How it works</a>
+      <a href="{% url 'home' %}#services">Services</a>
+      <a href="{% url 'home' %}#pricing">Pricing</a>
+    </nav>
+    <nav class="footer-col" aria-labelledby="footer-start">
+      <h2 id="footer-start">Get started</h2>
+      <a href="{% url 'home' %}#apply">Apply for a quote</a>
+      <a href="{% url 'login' %}">Client sign in</a>
+      <a href="{% url 'home' %}#faq">FAQ</a>
+    </nav>
+    <nav class="footer-col" aria-labelledby="footer-legal">
+      <h2 id="footer-legal">Legal</h2>
+      <a href="{% url 'privacy' %}">Privacy Policy</a>
+      <a href="{% url 'privacy' %}#popia">POPIA notice</a>
+      <a href="{% url 'terms' %}">Terms of Service</a>
+    </nav>
+    <nav class="footer-col" aria-labelledby="footer-contact">
+      <h2 id="footer-contact">Contact</h2>
+      <a href="mailto:hello@torquedigital.co.za">hello@torquedigital.co.za</a>
+      <p>Johannesburg, South Africa</p>
+      <a href="{% url 'contact' %}">Contact</a>
+    </nav>
+  </div>
+  <p class="footer-copy"><span class="public-inner">© {% now "Y" %} Torque Digital. All rights reserved.</span></p>
+</footer>

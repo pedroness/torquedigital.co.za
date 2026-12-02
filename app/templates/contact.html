@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Contact · Torque Digital{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/public.css' %}">
+{% endblock %}
+{% block content %}
+<article class="legal-page contact-page">
+  <div class="public-inner legal-inner">
+    <h1>Contact</h1>
+    <p>We are based in Johannesburg, South Africa. The best way to start a project is to apply for a quote so we can assess the modules that fit your business.</p>
+    <ul class="contact-details">
+      <li><strong>Email</strong> <a href="mailto:hello@torquedigital.co.za">hello@torquedigital.co.za</a></li>
+      <li><strong>Location</strong> Johannesburg, South Africa</li>
+    </ul>
+    <p><a class="btn gold" href="{% url 'home' %}#apply">Apply for a quote</a></p>
+  </div>
+</article>
+{% include "includes/public_footer.html" %}
+{% endblock %}

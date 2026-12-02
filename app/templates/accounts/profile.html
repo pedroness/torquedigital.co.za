@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Your profile · Torque Digital{% endblock %}
+{% block content %}
+  <div class="panel">
+    <h1>Your profile</h1>
+    <p class="lede">This is your client profile. You can view and edit only your own details.</p>
+    <p class="meta">Username {{ profile.user.username }} · Member since {{ profile.created|date:"j M Y" }}</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
+      {% for field in form %}
+        <div class="form-row">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button class="btn gold" type="submit">Save profile</button>
+      <a class="btn quiet" href="{% url 'password_change' %}">Change password</a>
+    </form>
+  </div>
+{% endblock %}

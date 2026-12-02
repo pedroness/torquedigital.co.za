@@ -1,0 +1,428 @@
+from django.contrib.auth.models import Group, User
+from django.test import TestCase
+from django.urls import reverse
+
+from .captcha import CAPTCHA_ERROR, SESSION_ANSWER_KEY, SESSION_QUESTION_KEY
+from .models import ClientProfile, ProjectApplication
+from .permissions import ADMIN_GROUP_NAME, is_admin_user
+
+
+def post_with_captcha(client, url, data, get_url=None):
+    """GET the form so a captcha is issued, then POST using the session answer."""
+    client.get(get_url or url)
+    payload = dict(data)
+    payload["captcha"] = client.session[SESSION_ANSWER_KEY]
+    return client.post(url, payload)
+
+
+class ClientProfileSignupTests(TestCase):
+    def test_profile_is_created_automatically_on_signup(self):
+        response = post_with_captcha(
+            self.client,
+            reverse("signup"),
+            {
+                "username": "newclient",
+                "name": "New Client",
+                "email": "newclient@example.com",
+                "company": "Acme",
+                "phone": "011 123 4567",
+                "password1": "torque-test-pass-123",
+                "password2": "torque-test-pass-123",
+            },
+        )
+        self.assertRedirects(response, reverse("profile"))
+        user = User.objects.get(username="newclient")
+        self.assertEqual(user.email, "newclient@example.com")
+        profile = ClientProfile.objects.get(user=user)
+        self.assertEqual(profile.name, "New Client")
+        self.assertEqual(profile.company, "Acme")
+        self.assertEqual(profile.phone, "011 123 4567")
+
+    def test_profile_is_created_for_createsuperuser_path(self):
+        admin = User.objects.create_superuser("rootadmin", "root@example.com", "torque-test-pass-123")
+        self.assertTrue(hasattr(admin, "client_profile"))
+        self.assertEqual(admin.client_profile.name, "rootadmin")
+
+
+class ProfilePermissionTests(TestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user("alice", password="torque-test-pass-123")
+        self.bob = User.objects.create_user("bob", password="torque-test-pass-123")
+        self.alice.client_profile.name = "Alice Adams"
+        self.alice.client_profile.save()
+        self.bob.client_profile.name = "Bob Brown"
+        self.bob.client_profile.save()
+
+    def test_anonymous_user_is_redirected_from_profile(self):
+        response = self.client.get(reverse("profile"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response["Location"])
+
+    def test_client_can_view_and_edit_own_profile(self):
+        self.client.force_login(self.alice)
+        response = self.client.get(reverse("profile"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Alice Adams")
+        self.assertNotContains(response, "Bob Brown")
+
+        response = self.client.post(
+            reverse("profile"),
+            {"name": "Alice A.", "company": "Alice Co", "phone": "021 000 1111"},
+        )
+        self.assertRedirects(response, reverse("profile"))
+        self.alice.client_profile.refresh_from_db()
+        self.assertEqual(self.alice.client_profile.name, "Alice A.")
+        self.assertEqual(self.alice.client_profile.company, "Alice Co")
+
+    def test_client_cannot_reach_another_profile_via_clients_url(self):
+        self.client.force_login(self.alice)
+        response = self.client.get(
+            reverse("clients_detail", args=[self.bob.client_profile.pk])
+        )
+        self.assertEqual(response.status_code, 403)
+        self.bob.client_profile.refresh_from_db()
+        self.assertEqual(self.bob.client_profile.name, "Bob Brown")
+
+    def test_there_is_no_profile_id_url_for_clients(self):
+        # Own profile lives only at /profile/; a numeric profile URL is admin-only.
+        self.client.force_login(self.alice)
+        response = self.client.get(f"/profile/{self.bob.client_profile.pk}/")
+        self.assertEqual(response.status_code, 404)
+
+
+class AdminClientPermissionTests(TestCase):
+    def setUp(self):
+        self.client_user = User.objects.create_user("client1", password="torque-test-pass-123")
+        self.client_user.client_profile.name = "Client One"
+        self.client_user.client_profile.company = "One Ltd"
+        self.client_user.client_profile.save()
+
+        self.other = User.objects.create_user("client2", password="torque-test-pass-123")
+        self.other.client_profile.name = "Client Two"
+        self.other.client_profile.save()
+
+        self.staff_admin = User.objects.create_user(
+            "staffy", password="torque-test-pass-123", is_staff=True
+        )
+        group, _ = Group.objects.get_or_create(name=ADMIN_GROUP_NAME)
+        self.group_admin = User.objects.create_user("groupy", password="torque-test-pass-123")
+        self.group_admin.groups.add(group)
+
+    def test_is_admin_user_recognises_staff_and_admin_group(self):
+        self.assertFalse(is_admin_user(self.client_user))
+        self.assertTrue(is_admin_user(self.staff_admin))
+        self.assertTrue(is_admin_user(self.group_admin))
+
+    def test_anonymous_is_redirected_from_clients(self):
+        response = self.client.get(reverse("clients_list"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response["Location"])
+
+    def test_non_admin_gets_403_on_clients_list_and_detail(self):
+        self.client.force_login(self.client_user)
+        list_response = self.client.get(reverse("clients_list"))
+        detail_response = self.client.get(
+            reverse("clients_detail", args=[self.other.client_profile.pk])
+        )
+        self.assertEqual(list_response.status_code, 403)
+        self.assertEqual(detail_response.status_code, 403)
+        self.assertNotContains(list_response, "Client Two", status_code=403)
+
+    def test_staff_admin_can_list_and_search_all_profiles(self):
+        self.client.force_login(self.staff_admin)
+        response = self.client.get(reverse("clients_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Client One")
+        self.assertContains(response, "Client Two")
+        self.assertContains(response, "Clients</a>")  # navbar link
+
+        response = self.client.get(reverse("clients_list"), {"q": "One Ltd"})
+        self.assertContains(response, "Client One")
+        self.assertNotContains(response, "Client Two")
+
+    def test_group_admin_can_view_and_edit_any_profile(self):
+        self.client.force_login(self.group_admin)
+        url = reverse("clients_detail", args=[self.other.client_profile.pk])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Client Two")
+
+        response = self.client.post(
+            url, {"name": "Client Two Edited", "company": "Two Inc", "phone": "000"}
+        )
+        self.assertRedirects(response, url)
+        self.other.client_profile.refresh_from_db()
+        self.assertEqual(self.other.client_profile.name, "Client Two Edited")
+        self.assertEqual(self.other.client_profile.company, "Two Inc")
+
+    def test_clients_nav_link_hidden_from_non_admin(self):
+        self.client.force_login(self.client_user)
+        response = self.client.get(reverse("rollouts"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'href="/clients/"')
+
+
+class PublicSiteTests(TestCase):
+    def test_logged_out_home_shows_navbar_and_key_headings(self):
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "torque-digital-logo-nav-crop.png")
+        self.assertContains(response, "Sign in")
+        self.assertContains(response, "Apply for a quote")
+        self.assertContains(response, "Put your business workflows in gear.")
+        self.assertContains(response, "Priced by module, sized to your business")
+        self.assertContains(response, "Submit application")
+        self.assertNotContains(response, "per hour")
+        self.assertNotContains(response, "R595")
+        self.assertNotContains(response, "Google account setup")
+        self.assertNotContains(response, "To do")
+        self.assertNotContains(response, ">Rollouts</a>")
+        self.assertNotContains(response, ">Agents</a>")
+        self.assertNotContains(response, ">Companies</a>")
+        self.assertNotContains(response, ">Clients</a>")
+
+    def test_auth_pages_use_the_same_navbar(self):
+        for name in ("login", "signup"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, "torque-digital-logo-nav-crop.png")
+            self.assertContains(response, "Sign in")
+            self.assertContains(response, "Apply for a quote")
+            self.assertContains(response, "Services")
+            self.assertContains(response, "How it works")
+
+    def test_app_sections_require_login(self):
+        for name in ("rollouts", "agents", "companies", "profile", "clients_list"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 302, msg=name)
+            self.assertIn(reverse("login"), response["Location"])
+
+    def test_logged_in_home_redirects_to_rollouts(self):
+        user = User.objects.create_user("maya", password="torque-test-pass-123")
+        self.client.force_login(user)
+        response = self.client.get(reverse("home"))
+        self.assertRedirects(response, reverse("rollouts"))
+        board = self.client.get(reverse("rollouts"))
+        self.assertEqual(board.status_code, 200)
+        self.assertContains(board, "Google account setup")
+        self.assertContains(board, ">Rollouts</a>")
+        self.assertContains(board, "Sign out")
+        self.assertNotContains(board, ">Clients</a>")
+
+
+class PasswordResetTests(TestCase):
+    def setUp(self):
+        self.username = "resetme"
+        self.email = "resetme@example.com"
+        self.old_password = "torque-old-pass-123"
+        self.new_password = "torque-new-pass-456"
+        self.user = User.objects.create_user(
+            self.username, email=self.email, password=self.old_password
+        )
+
+    def test_login_page_has_forgot_password_link(self):
+        response = self.client.get(reverse("login"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Forgot password?")
+        self.assertContains(response, reverse("password_reset"))
+
+    def test_reset_email_is_sent_and_confirm_link_sets_new_password(self):
+        from django.core import mail
+        import re
+
+        response = post_with_captcha(
+            self.client, reverse("password_reset"), {"email": self.email}
+        )
+        self.assertRedirects(response, reverse("password_reset_done"))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(self.email, mail.outbox[0].to)
+        body = mail.outbox[0].body
+        match = re.search(r"/password-reset/[^\s]+/[^\s]+/", body)
+        self.assertIsNotNone(match, msg=body)
+        confirm_path = match.group(0).rstrip(".")
+        response = self.client.get(confirm_path)
+        self.assertEqual(response.status_code, 302)
+        set_password_url = response["Location"]
+        response = self.client.get(set_password_url)
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(
+            set_password_url,
+            {"new_password1": self.new_password, "new_password2": self.new_password},
+        )
+        self.assertRedirects(response, reverse("password_reset_complete"))
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(self.new_password))
+        self.assertFalse(self.user.check_password(self.old_password))
+        self.assertTrue(self.client.login(username=self.username, password=self.new_password))
+
+    def test_logged_in_user_can_open_password_change(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("password_change"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Change password")
+
+
+class MathCaptchaTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            "captchauser",
+            email="captcha@example.com",
+            password="torque-test-pass-123",
+        )
+
+    def _assert_question_on_page(self, url):
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        question = self.client.session[SESSION_QUESTION_KEY]
+        answer = self.client.session[SESSION_ANSWER_KEY]
+        self.assertRegex(question, r"^What is [1-9] \+ [1-9]\?$")
+        self.assertContains(response, question)
+        self.assertNotContains(response, f'name="{SESSION_ANSWER_KEY}"')
+        self.assertNotIn(b'type="hidden"', response.content.split(b'name="captcha"')[0][-200:] if b'name="captcha"' in response.content else b"")
+        # The answer must live in the session, not as a hidden form field.
+        hidden_answer = f'type="hidden" value="{answer}"'
+        self.assertNotContains(response, hidden_answer)
+        return response, question, answer
+
+    def test_signup_login_and_reset_show_a_session_captcha(self):
+        for name in ("signup", "login", "password_reset"):
+            with self.subTest(name=name):
+                self._assert_question_on_page(reverse(name))
+
+    def test_wrong_answer_is_rejected_on_signup_login_and_reset(self):
+        cases = [
+            (
+                "signup",
+                {
+                    "username": "someone",
+                    "name": "Someone",
+                    "email": "someone@example.com",
+                    "password1": "torque-test-pass-123",
+                    "password2": "torque-test-pass-123",
+                },
+            ),
+            (
+                "login",
+                {"username": "captchauser", "password": "torque-test-pass-123"},
+            ),
+            (
+                "password_reset",
+                {"email": "captcha@example.com"},
+            ),
+        ]
+        for name, data in cases:
+            with self.subTest(name=name):
+                url = reverse(name)
+                _response, _question, answer = self._assert_question_on_page(url)
+                wrong = "0" if answer != "0" else "99"
+                response = self.client.post(url, {**data, "captcha": wrong})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, CAPTCHA_ERROR)
+                # A new question is issued after a failed attempt.
+                self.assertIn(SESSION_ANSWER_KEY, self.client.session)
+                self.assertIn(SESSION_QUESTION_KEY, self.client.session)
+                self.assertRegex(
+                    self.client.session[SESSION_QUESTION_KEY],
+                    r"^What is [1-9] \+ [1-9]\?$",
+                )
+                self.assertContains(response, self.client.session[SESSION_QUESTION_KEY])
+
+    def test_right_answer_passes_on_signup_login_and_reset(self):
+        # Sign up
+        response = post_with_captcha(
+            self.client,
+            reverse("signup"),
+            {
+                "username": "freshuser",
+                "name": "Fresh User",
+                "email": "fresh@example.com",
+                "password1": "torque-test-pass-123",
+                "password2": "torque-test-pass-123",
+            },
+        )
+        self.assertRedirects(response, reverse("profile"))
+        self.client.logout()
+
+        # Sign in
+        response = post_with_captcha(
+            self.client,
+            reverse("login"),
+            {"username": "freshuser", "password": "torque-test-pass-123"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], reverse("rollouts"))
+        self.client.logout()
+
+        # Forgot password
+        from django.core import mail
+
+        response = post_with_captcha(
+            self.client,
+            reverse("password_reset"),
+            {"email": "fresh@example.com"},
+        )
+        self.assertRedirects(response, reverse("password_reset_done"))
+        self.assertEqual(len(mail.outbox), 1)
+
+class ProjectApplicationTests(TestCase):
+    def _payload(self, **overrides):
+        data = {
+            "name": "Alex Buyer",
+            "email": "alex@example.com",
+            "company": "Buyer Co",
+            "company_size": "11-50",
+            "modules": ["ai_team", "connectors"],
+            "what_to_automate": "Inbox triage and invoicing",
+        }
+        data.update(overrides)
+        return data
+
+    def test_application_saves_with_correct_captcha(self):
+        response = post_with_captcha(self.client, reverse("home"), self._payload())
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/#apply")
+        application = ProjectApplication.objects.get(email="alex@example.com")
+        self.assertEqual(application.name, "Alex Buyer")
+        self.assertEqual(application.company, "Buyer Co")
+        self.assertEqual(application.company_size, "11-50")
+        self.assertEqual(application.modules, ["ai_team", "connectors"])
+        self.assertEqual(application.what_to_automate, "Inbox triage and invoicing")
+        follow = self.client.get(reverse("home"))
+        self.assertContains(follow, "Thank you. We have received your application")
+
+    def test_application_rejects_wrong_captcha(self):
+        self.client.get(reverse("home"))
+        payload = self._payload()
+        payload["captcha"] = "999"
+        response = self.client.post(reverse("home"), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(ProjectApplication.objects.count(), 0)
+        self.assertContains(response, CAPTCHA_ERROR)
+
+
+class PublicLegalPageTests(TestCase):
+    def test_privacy_terms_and_contact_are_public(self):
+        for name in ("privacy", "terms", "contact"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 200, msg=name)
+            self.assertContains(response, "/privacy/")
+            self.assertContains(response, "/terms/")
+            self.assertContains(response, "/contact/")
+
+    def test_home_footer_contains_legal_contact_and_social_placeholders(self):
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "/privacy/")
+        self.assertContains(response, "/privacy/#popia")
+        self.assertContains(response, "/terms/")
+        self.assertContains(response, "/contact/")
+        self.assertContains(response, "Johannesburg, South Africa")
+        self.assertContains(response, "TODO: add real social URLs")
+
+    def test_privacy_page_has_popia_section(self):
+        response = self.client.get(reverse("privacy"))
+        self.assertContains(response, 'id="popia"')
+        self.assertContains(response, "Information Regulator")
+        self.assertContains(response, "inforegulator.org.za")
+        self.assertContains(response, "Last updated: 3 December 2026")

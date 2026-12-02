@@ -1,0 +1,52 @@
+name: Deployment Work Flow
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to production server
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: 156.38.229.227
+          username: devsys
+          password: ${{ secrets.SFTP_PASSWORD }}
+          port: 2734
+          script: |
+            cd /home/devsys/torquedigital.co.za
+            git pull
+            # Rebuild and restart containers with migrations
+            docker-compose -p td_main build web
+            # Run migrations inside the web container
+            docker-compose -p td_main run --rm web python manage.py migrate
+            # Restart the services
+            docker-compose -p td_main up -d
+
+  deploy_dev:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to development server
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: 156.38.229.227
+          username: devsys
+          password: ${{ secrets.SFTP_PASSWORD }}
+          port: 2734
+          script: |
+            cd /home/devsys/dev.torquedigital.co.za
+            git pull
+            # Rebuild and restart containers with migrations
+            docker-compose -p td_dev build web
+            # Run migrations inside the web container
+            docker-compose -p td_dev run --rm web python manage.py migrate
+            # Restart the services
+            docker-compose -p td_dev up -d

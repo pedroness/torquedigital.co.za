@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Torque Digital{% endblock %}
+{% block content %}
+  <div class="panel">
+    <h1>Sign in</h1>
+    <p class="lede">Sign in to view your client profile.</p>
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
+      <div class="form-row">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+      <div class="form-row">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+      <div class="form-row">
+        <label for="{{ form.captcha.id_for_label }}">{{ form.captcha.label }}</label>
+        {{ form.captcha }}
+        {{ form.captcha.errors }}
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn gold" type="submit">Sign in</button>
+    </form>
+    <p class="auth-links"><a href="{% url 'password_reset' %}">Forgot password?</a></p>
+    <p class="auth-links">New here? <a href="{% url 'signup' %}">Create an account</a></p>
+  </div>
+{% endblock %}
