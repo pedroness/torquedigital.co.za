@@ -375,7 +375,10 @@ class ProjectApplicationTests(TestCase):
             "email": "alex@example.com",
             "company": "Buyer Co",
             "company_size": "11-50",
+            "number_of_employees": "24",
+            "company_turnover": "R8 million",
             "modules": ["ai_team", "connectors"],
+            "type_of_work": "Professional services for retail clients",
             "what_to_automate": "Inbox triage and invoicing",
         }
         data.update(overrides)
@@ -389,6 +392,9 @@ class ProjectApplicationTests(TestCase):
         self.assertEqual(application.name, "Alex Buyer")
         self.assertEqual(application.company, "Buyer Co")
         self.assertEqual(application.company_size, "11-50")
+        self.assertEqual(application.number_of_employees, 24)
+        self.assertEqual(application.company_turnover, "R8 million")
+        self.assertEqual(application.type_of_work, "Professional services for retail clients")
         self.assertEqual(application.modules, ["ai_team", "connectors"])
         self.assertEqual(application.what_to_automate, "Inbox triage and invoicing")
         follow = self.client.get(reverse("home"))
@@ -424,6 +430,9 @@ class ProjectApplicationTests(TestCase):
         self.assertIn("alex@example.com", notify.body)
         self.assertIn("Buyer Co", notify.body)
         self.assertIn("11–50", notify.body)
+        self.assertIn("Number of employees: 24", notify.body)
+        self.assertIn("Company turnover: R8 million", notify.body)
+        self.assertIn("Professional services for retail clients", notify.body)
         self.assertIn("AI team setup", notify.body)
         self.assertIn("Connectors & automations", notify.body)
         self.assertIn("Inbox triage and invoicing", notify.body)
@@ -432,6 +441,12 @@ class ProjectApplicationTests(TestCase):
         html = notify.alternatives[0][0]
         self.assertEqual(notify.alternatives[0][1], "text/html")
         self.assertIn("Alex Buyer", html)
+        self.assertIn("Number of employees", html)
+        self.assertIn("24", html)
+        self.assertIn("Company turnover", html)
+        self.assertIn("R8 million", html)
+        self.assertIn("Type of work", html)
+        self.assertIn("Professional services for retail clients", html)
         self.assertIn(admin_url, html)
 
         self.assertEqual(confirm.to, ["alex@example.com"])

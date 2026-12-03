@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#172b4d;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f7;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;">
+          <tr>
+            <td style="background:#0b0b0b;padding:22px 28px;">
+              <img src="cid:torque-logo" width="280" alt="Torque Digital, AI Automation Specialists. Put your workflows in gear, focus on what matters." style="display:block;width:280px;max-width:100%;height:auto;border:0;">
+            </td>
+          </tr>
+          <tr>
+            <td style="height:4px;background:#d4a72c;font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding:32px 28px 8px 28px;font-size:16px;line-height:1.55;color:#172b4d;">
+              {% block content %}{% endblock %}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#001b4a;padding:22px 28px;color:#ffffff;">
+              <p style="margin:0 0 6px 0;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#d4a72c;">AI Automation Specialists</p>
+              <p style="margin:0 0 10px 0;font-size:14px;line-height:1.45;color:#ffffff;">Put your workflows in gear, focus on what matters.</p>
+              <p style="margin:0;font-size:13px;line-height:1.45;color:#c9d3e6;">
+                <a href="https://torquedigital.co.za/" style="color:#ffffff;text-decoration:none;">torquedigital.co.za</a>
+                &nbsp;&middot;&nbsp;
+                <a href="mailto:hello@torquedigital.co.za" style="color:#ffffff;text-decoration:none;">hello@torquedigital.co.za</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -254,6 +254,16 @@
               {{ form.company_size }}
               {{ form.company_size.errors }}
             </div>
+            <div class="form-row">
+              <label for="{{ form.number_of_employees.id_for_label }}">{{ form.number_of_employees.label }}</label>
+              {{ form.number_of_employees }}
+              {{ form.number_of_employees.errors }}
+            </div>
+            <div class="form-row">
+              <label for="{{ form.company_turnover.id_for_label }}">{{ form.company_turnover.label }}</label>
+              {{ form.company_turnover }}
+              {{ form.company_turnover.errors }}
+            </div>
           </div>
           <div class="form-row modules">
             <fieldset>
@@ -261,6 +271,11 @@
               {{ form.modules }}
               {{ form.modules.errors }}
             </fieldset>
+          </div>
+          <div class="form-row">
+            <label for="{{ form.type_of_work.id_for_label }}">{{ form.type_of_work.label }}</label>
+            {{ form.type_of_work }}
+            {{ form.type_of_work.errors }}
           </div>
           <div class="form-row">
             <label for="{{ form.what_to_automate.id_for_label }}">{{ form.what_to_automate.label }}</label>

@@ -1,8 +1,10 @@
 import logging
+from email.mime.image import MIMEImage
+from pathlib import Path
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.utils.html import escape
+from django.template.loader import render_to_string
 
 from .models import ProjectApplication, SmtpConfig
 
@@ -32,22 +34,28 @@ def _notify_bodies(application):
         f"Email: {application.email}\n"
         f"Company: {application.company}\n"
         f"Company size: {size_label}\n"
+        f"Number of employees: {application.number_of_employees or ''}\n"
+        f"Company turnover: {application.company_turnover}\n"
         f"Modules of interest: {modules}\n"
+        f"Type of work:\n{application.type_of_work}\n\n"
         f"What they want to automate:\n{application.what_to_automate}\n\n"
         f"View in admin:\n{admin_url}\n"
     )
-    html = (
-        "<p>A new quote application has been submitted.</p>"
-        "<p>"
-        f"<strong>Name:</strong> {escape(application.name)}<br>"
-        f"<strong>Email:</strong> {escape(application.email)}<br>"
-        f"<strong>Company:</strong> {escape(application.company)}<br>"
-        f"<strong>Company size:</strong> {escape(size_label)}<br>"
-        f"<strong>Modules of interest:</strong> {escape(modules)}"
-        "</p>"
-        "<p><strong>What they want to automate:</strong><br>"
-        f"{escape(application.what_to_automate).replace(chr(10), '<br>')}</p>"
-        f'<p><a href="{escape(admin_url)}">View in admin</a></p>'
+    html = render_to_string(
+        "emails/application_notification.html",
+        {
+            "subject": "New quote application",
+            "name": application.name,
+            "email": application.email,
+            "company": application.company,
+            "company_size": size_label,
+            "number_of_employees": application.number_of_employees,
+            "company_turnover": application.company_turnover,
+            "modules": modules,
+            "type_of_work": application.type_of_work,
+            "what_to_automate": application.what_to_automate,
+            "admin_url": admin_url,
+        },
     )
     return text, html
 
@@ -60,11 +68,12 @@ def _confirmation_bodies(application):
         "Kind regards,\n"
         "Torque Digital\n"
     )
-    html = (
-        f"<p>Hi {escape(application.name)},</p>"
-        "<p>Thanks, we received your application, we'll review and come back "
-        "with a tailored quote.</p>"
-        "<p>Kind regards,<br>Torque Digital</p>"
+    html = render_to_string(
+        "emails/application_confirmation.html",
+        {
+            "subject": "Thanks, we received your application",
+            "name": application.name,
+        },
     )
     return text, html
 
@@ -79,6 +88,21 @@ def _notify_email():
     return (config.notify_email if config and config.notify_email else settings.APPLICATION_NOTIFY_EMAIL)
 
 
+LOGO_CID = "torque-logo"
+LOGO_PATH = Path(settings.BASE_DIR) / "static" / "img" / "torque-digital-logo-nav-crop.png"
+
+
+def _attach_logo(message):
+    if not LOGO_PATH.is_file():
+        logger.warning("Torque Digital email logo missing at %s", LOGO_PATH)
+        return
+    image = MIMEImage(LOGO_PATH.read_bytes(), _subtype="png")
+    image.add_header("Content-ID", f"<{LOGO_CID}>")
+    image.add_header("Content-Disposition", "inline", filename="torque-digital-logo.png")
+    message.attach(image)
+    message.mixed_subtype = "related"
+
+
 def _send_message(subject, text, html, to, reply_to=None):
     message = EmailMultiAlternatives(
         subject=subject,
@@ -88,6 +112,7 @@ def _send_message(subject, text, html, to, reply_to=None):
         reply_to=reply_to or None,
     )
     message.attach_alternative(html, "text/html")
+    _attach_logo(message)
     message.send()
 
 

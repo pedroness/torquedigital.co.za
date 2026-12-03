@@ -80,14 +80,33 @@ class ProjectApplicationForm(CaptchaFormMixin, forms.ModelForm):
 
     class Meta:
         model = ProjectApplication
-        fields = ("name", "email", "company", "company_size", "modules", "what_to_automate")
+        fields = (
+            "name",
+            "email",
+            "company",
+            "company_size",
+            "number_of_employees",
+            "company_turnover",
+            "modules",
+            "type_of_work",
+            "what_to_automate",
+        )
         labels = {
             "company_size": "Company size",
+            "number_of_employees": "Number of employees",
+            "company_turnover": "Company turnover",
+            "type_of_work": "Type of work",
             "what_to_automate": "What do you want to automate?",
         }
         widgets = {
+            "type_of_work": forms.Textarea(attrs={"rows": 4}),
             "what_to_automate": forms.Textarea(attrs={"rows": 4}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("number_of_employees", "company_turnover", "type_of_work"):
+            self.fields[name].required = True
 
 
 class AdminUserCreateForm(UserCreationForm):

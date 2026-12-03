@@ -1,0 +1,23 @@
+{% extends "emails/branded_layout.html" %}
+{% block content %}
+<p style="margin:0 0 16px 0;">Hi {{ name }},</p>
+<p style="margin:0 0 16px 0;">Thanks, we received your application. We'll review it and come back with a tailored quote.</p>
+<p style="margin:0 0 8px 0;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#d4a72c;">What happens next</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">
+  <tr>
+    <td valign="top" style="width:28px;padding:8px 0;color:#d4a72c;font-weight:bold;">1</td>
+    <td style="padding:8px 0;border-bottom:1px solid #ebecf0;"><strong style="color:#001b4a;">Apply</strong><br><span style="color:#5e6c84;">We've got your application.</span></td>
+  </tr>
+  <tr>
+    <td valign="top" style="width:28px;padding:8px 0;color:#d4a72c;font-weight:bold;">2</td>
+    <td style="padding:8px 0;border-bottom:1px solid #ebecf0;"><strong style="color:#001b4a;">Assessment</strong><br><span style="color:#5e6c84;">We map the modules you need and how they should fit together.</span></td>
+  </tr>
+  <tr>
+    <td valign="top" style="width:28px;padding:8px 0;color:#d4a72c;font-weight:bold;">3</td>
+    <td style="padding:8px 0;"><strong style="color:#001b4a;">Tailored quote</strong><br><span style="color:#5e6c84;">You receive a quote built around your scale, not a standard package price.</span></td>
+  </tr>
+</table>
+<p style="margin:0 0 4px 0;">Kind regards,</p>
+<p style="margin:0 0 20px 0;"><strong style="color:#001b4a;">Torque Digital</strong></p>
+
+{% endblock %}

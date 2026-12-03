@@ -267,6 +267,7 @@ a { color: inherit; }
 .form-row input[type="search"],
 .form-row input[type="email"],
 .form-row input[type="tel"],
+.form-row input[type="number"],
 .form-row select,
 .form-row textarea {
   width: 100%;

@@ -57,6 +57,9 @@ class ProjectApplication(models.Model):
     email = models.EmailField()
     company = models.CharField(max_length=200)
     company_size = models.CharField(max_length=16, choices=COMPANY_SIZE_CHOICES)
+    number_of_employees = models.PositiveIntegerField(null=True, blank=True)
+    company_turnover = models.CharField(max_length=100, blank=True)
+    type_of_work = models.TextField(blank=True)
     modules = models.JSONField(default=list)
     what_to_automate = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
@@ -111,3 +114,35 @@ class SmtpConfig(models.Model):
     @property
     def password_set(self):
         return bool(self.password_encrypted)
+
+class AgentWebhook(models.Model):
+    """Singleton (pk=1) for the outbound webhook that tells an agent to check enquiries.
+
+    The optional secret is stored Fernet-encrypted with the same key as the SMTP password.
+    """
+
+    url = models.URLField(max_length=500, blank=True)
+    secret_encrypted = models.TextField(blank=True)
+    enabled = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    last_fired_at = models.DateTimeField(null=True, blank=True)
+    last_result = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = "Agent webhook"
+        verbose_name_plural = "Agent webhook"
+
+    def __str__(self):
+        return f"Agent webhook ({self.url or 'not set'})"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        return cls.objects.filter(pk=1).first()
+
+    @property
+    def secret_set(self):
+        return bool(self.secret_encrypted)
