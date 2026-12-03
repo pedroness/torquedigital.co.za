@@ -1,22 +1,23 @@
-"""Browser form for saving the SMTP settings, protected by the webhook token.
+"""Browser form for saving the SMTP settings, gated by an admin username and password.
 
 Same effect as POST /api/config/smtp/ (same validation, same encrypted storage),
-but as an HTML form so a browser password manager / vault can fill the SMTP
-password into it. Access control is the shared SMTP_CONFIG_WEBHOOK_TOKEN, sent
-in the POST body (never the URL) and checked in constant time. Neither the
-token nor the SMTP password is ever rendered back or logged.
+but as an HTML form so a browser password manager / vault can fill the admin
+login and the SMTP password into the page. The admin username and password are
+posted in the form body (never the URL) and checked with Django's authenticate.
+Only an administrator account is accepted. The JSON webhook keeps its own bearer
+token. Neither the admin password nor the SMTP password is rendered back or logged.
 """
-import hmac
 import logging
-import os
 
+from django.contrib.auth import authenticate
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .models import SmtpConfig
+from .permissions import is_admin_user
 from .smtp_crypto import EncryptionUnavailable, encrypt_password
-from .smtp_webhook import TOKEN_ENV, _apply, _smtp_test
+from .smtp_webhook import _apply, _smtp_test
 
 logger = logging.getLogger(__name__)
 
@@ -35,16 +36,16 @@ DEFAULTS = {
 TEXT_FIELDS = ("host", "port", "username", "from_email", "notify_email", "timeout")
 
 
-def _token_ok(supplied):
-    expected = os.environ.get(TOKEN_ENV, "")
-    supplied = (supplied or "").strip()
-    if not expected or not supplied:
+def _admin_ok(request):
+    username = (request.POST.get("admin_username") or "").strip()
+    password = request.POST.get("admin_password") or ""
+    if not username or not password:
         return False
-    return hmac.compare_digest(supplied.encode(), expected.encode())
+    user = authenticate(request, username=username, password=password)
+    return user is not None and is_admin_user(user)
 
 
 def _page(request, status, values, **context):
-    context.setdefault("enabled", bool(os.environ.get(TOKEN_ENV, "")))
     context["values"] = values
     context["nav_section"] = ""
     response = render(request, "smtp_config.html", context, status=status)
@@ -55,7 +56,7 @@ def _page(request, status, values, **context):
 @never_cache
 @require_http_methods(["GET", "HEAD", "POST"])
 def smtp_config_form(request):
-    # Only generic defaults are shown: saved settings are never revealed without the token.
+    # The page is reachable, but saved settings are not shown until a save succeeds.
     if request.method != "POST":
         return _page(request, 200, dict(DEFAULTS))
 
@@ -64,10 +65,8 @@ def smtp_config_form(request):
     values["use_tls"] = request.POST.get("use_tls") == "on"
     values["test"] = request.POST.get("test") == "on"
 
-    if not os.environ.get(TOKEN_ENV, ""):
-        return _page(request, 503, values)
-    if not _token_ok(request.POST.get("webhook_token")):
-        return _page(request, 401, values, token_error=True)
+    if not _admin_ok(request):
+        return _page(request, 401, values, auth_error=True)
 
     payload = {k: values[k] for k in TEXT_FIELDS}
     payload["use_ssl"] = values["use_ssl"]
@@ -97,5 +96,4 @@ def smtp_config_form(request):
     if values["test"]:
         context["smtp_test"] = _smtp_test(working)
         context["smtp_test_ok"] = context["smtp_test"] == "ok"
-    # Fresh blank form after saving; the password and token are not carried over.
     return _page(request, 200, dict(values, test=False), **context)

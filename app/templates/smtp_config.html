@@ -3,16 +3,13 @@
 {% block content %}
   <div class="panel">
     <h1>SMTP settings</h1>
-    <p class="lede">Saves the mailbox the site uses to send application emails. Protected by the webhook token. The password is stored encrypted and is never shown again.</p>
+    <p class="lede">Saves the mailbox the site uses to send application emails. Saving requires the SMTP admin username and password. The password is stored encrypted and is never shown again.</p>
 
-    {% if not enabled %}
-      <p class="errorlist">Webhook disabled: <code>SMTP_CONFIG_WEBHOOK_TOKEN</code> is not set on the server, so this form is switched off.</p>
-    {% else %}
-      {% if saved %}
+    {% if saved %}
         <p><strong>Saved.</strong> Password is {% if password_set %}set{% else %}not set{% endif %}.</p>
         {% if smtp_test %}<p><strong>Connection test:</strong> {% if smtp_test_ok %}OK{% else %}failed: {{ smtp_test }}{% endif %}</p>{% endif %}
       {% endif %}
-      {% if token_error %}<p class="errorlist">Missing or wrong token. Nothing was saved.</p>{% endif %}
+      {% if auth_error %}<p class="errorlist">Wrong admin username or password. Nothing was saved.</p>{% endif %}
       {% if general_error %}<p class="errorlist">{{ general_error }}. Nothing was saved.</p>{% endif %}
       {% if errors %}
         <ul class="errorlist">{% for field, message in errors.items %}<li>{{ field }}: {{ message }}</li>{% endfor %}</ul>
@@ -21,9 +18,12 @@
       <form method="post" action="{% url 'smtp_config_form' %}" autocomplete="off">
         {% csrf_token %}
         <div class="form-row">
-          <label for="id_webhook_token">Webhook token</label>
-          <input type="password" id="id_webhook_token" name="webhook_token" autocomplete="off" required>
-          <span class="help">The value of SMTP_CONFIG_WEBHOOK_TOKEN on the server.</span>
+          <label for="id_admin_username">Admin username</label>
+          <input type="text" id="id_admin_username" name="admin_username" autocomplete="username" required>
+        </div>
+        <div class="form-row">
+          <label for="id_admin_password">Admin password</label>
+          <input type="password" id="id_admin_password" name="admin_password" autocomplete="current-password" required>
         </div>
         <div class="form-row">
           <label for="id_host">SMTP host</label>
@@ -35,11 +35,11 @@
         </div>
         <div class="form-row">
           <label for="id_username">Username</label>
-          <input type="text" id="id_username" name="username" value="{{ values.username }}" autocomplete="username">
+          <input type="text" id="id_username" name="username" value="{{ values.username }}" autocomplete="off">
         </div>
         <div class="form-row">
           <label for="id_password">SMTP password</label>
-          <input type="password" id="id_password" name="password" autocomplete="current-password">
+          <input type="password" id="id_password" name="password" autocomplete="new-password">
           <span class="help">Leave empty to keep the saved password.</span>
         </div>
         <div class="form-row">
@@ -65,6 +65,5 @@
         </div>
         <button class="btn gold" type="submit">Save SMTP settings</button>
       </form>
-    {% endif %}
   </div>
 {% endblock %}

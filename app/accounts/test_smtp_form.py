@@ -2,6 +2,7 @@ import os
 from unittest.mock import patch
 
 from cryptography.fernet import Fernet
+from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -24,10 +25,16 @@ class SmtpFormTests(TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.url = reverse("smtp_config_form")
+        User = get_user_model()
+        self.admin = User.objects.create_superuser(
+            username="admin", email="admin@example.test", password="admin-pass"
+        )
+        self.admin_password = "admin-pass"
 
     def data(self, **extra):
         data = {
-            "webhook_token": TOKEN,
+            "admin_username": "admin",
+            "admin_password": "admin-pass",
             "host": "smtp.example.test",
             "port": "465",
             "username": "user@example.test",
@@ -46,16 +53,17 @@ class SmtpFormTests(TestCase):
         self.assertNotIn(TOKEN, body)
 
     # page / access
-    def test_get_is_public_form_with_defaults_and_no_saved_values(self):
-        SmtpConfig(host="saved.example.test", username="saved@example.test").save()
+    def test_get_shows_admin_login_fields_and_no_token_field(self):
+        SmtpConfig(host="saved.example.test", username="saved@example.test", port=465).save()
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
-        self.assertIn('type="password" id="id_webhook_token"', body)
+        self.assertNotIn("webhook_token", body)
+        self.assertIn('id="id_admin_username"', body)
+        self.assertIn('id="id_admin_password"', body)
         self.assertIn('type="password" id="id_password"', body)
-        self.assertIn("smtp.torquedigital.co.za", body)
-        self.assertIn("enquiries@torquedigital.co.za", body)
         self.assertNotIn("saved.example.test", body)
+        self.assertIn("smtp.torquedigital.co.za", body)
         self.assertIn("noindex", response["X-Robots-Tag"])
         self.assertIn("no-store", response["Cache-Control"])
 
@@ -69,45 +77,58 @@ class SmtpFormTests(TestCase):
     def test_not_in_public_nav(self):
         self.assertNotIn("/config/smtp/", self.client.get("/").content.decode())
 
-    def test_get_disabled_when_token_env_unset(self):
+    def test_form_works_when_webhook_token_env_unset(self):
         with patch.dict(os.environ, {"SMTP_CONFIG_WEBHOOK_TOKEN": ""}):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Webhook disabled")
-        self.assertNotContains(response, "<form")
+        self.assertContains(response, "<form")
 
-    # token
-    def test_missing_token_rejected_and_nothing_saved(self):
-        response = self.client.post(self.url, self.data(webhook_token=None))
+    # access on save
+    def test_missing_admin_credentials_rejected_and_nothing_saved(self):
+        response = self.client.post(self.url, self.data(admin_username="", admin_password=""))
         self.assertEqual(response.status_code, 401)
-        self.assertContains(response, "Missing or wrong token", status_code=401)
+        self.assertContains(response, "Wrong admin username or password", status_code=401)
         self.assertEqual(SmtpConfig.objects.count(), 0)
-        self.assert_no_secrets(response)
 
-    def test_wrong_token_rejected_and_nothing_saved(self):
-        response = self.client.post(self.url, self.data(webhook_token="wrong"))
+    def test_wrong_admin_password_rejected_and_nothing_saved(self):
+        response = self.client.post(self.url, self.data(admin_password="wrong-password"))
+        self.assertEqual(response.status_code, 401)
+        self.assertContains(response, "Wrong admin username or password", status_code=401)
+        self.assertEqual(SmtpConfig.objects.count(), 0)
+        self.assertNotIn("wrong-password", response.content.decode())
+        self.assertNotIn("admin-pass", response.content.decode())
+
+    def test_non_admin_credentials_rejected_and_nothing_saved(self):
+        User = get_user_model()
+        User.objects.create_user(username="client", password="client-pass")
+        response = self.client.post(self.url, self.data(admin_username="client", admin_password="client-pass"))
         self.assertEqual(response.status_code, 401)
         self.assertEqual(SmtpConfig.objects.count(), 0)
-        self.assert_no_secrets(response)
 
-    def test_wrong_token_does_not_change_existing_config(self):
+    def test_correct_admin_credentials_save(self):
+        response = self.client.post(self.url, self.data())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Saved.")
+        self.assertEqual(SmtpConfig.load().host, "smtp.example.test")
+
+    def test_wrong_admin_password_does_not_change_existing_config(self):
         self.client.post(self.url, self.data())
         before = SmtpConfig.load().password_encrypted
-        self.client.post(self.url, self.data(webhook_token="wrong", host="evil.example.test", password="other"))
+        response = self.client.post(
+            self.url,
+            self.data(admin_password="wrong-password", host="evil.example.test", password="other"),
+        )
+        self.assertEqual(response.status_code, 401)
         config = SmtpConfig.load()
         self.assertEqual(config.host, "smtp.example.test")
         self.assertEqual(config.password_encrypted, before)
 
-    def test_token_in_query_string_is_not_accepted(self):
-        response = self.client.post(f"{self.url}?webhook_token={TOKEN}", self.data(webhook_token=None))
+    def test_admin_credentials_in_query_string_are_not_accepted(self):
+        response = self.client.post(
+            f"{self.url}?admin_username=admin&admin_password=admin-pass",
+            self.data(admin_username="", admin_password=""),
+        )
         self.assertEqual(response.status_code, 401)
-        self.assertEqual(SmtpConfig.objects.count(), 0)
-
-    def test_disabled_when_env_token_empty_even_with_empty_field(self):
-        with patch.dict(os.environ, {"SMTP_CONFIG_WEBHOOK_TOKEN": ""}):
-            response = self.client.post(self.url, self.data(webhook_token=""))
-        self.assertEqual(response.status_code, 503)
-        self.assertContains(response, "Webhook disabled", status_code=503)
         self.assertEqual(SmtpConfig.objects.count(), 0)
 
     def test_csrf_still_enforced(self):
@@ -117,7 +138,7 @@ class SmtpFormTests(TestCase):
         self.assertEqual(SmtpConfig.objects.count(), 0)
 
     # saving
-    def test_correct_token_saves_encrypted_and_not_echoed(self):
+    def test_admin_saves_encrypted_and_not_echoed(self):
         response = self.client.post(self.url, self.data())
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Saved.")
@@ -159,7 +180,7 @@ class SmtpFormTests(TestCase):
         self.assertEqual(SmtpConfig.objects.count(), 0)
         self.assert_no_secrets(response)
 
-    def test_password_and_token_not_logged(self):
+    def test_password_not_logged(self):
         with self.assertLogs("accounts", level="INFO") as logs:
             self.client.post(self.url, self.data())
         joined = "\n".join(logs.output)
