@@ -5,7 +5,7 @@ from django.contrib.auth import views as auth_views
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 from django.urls import path, reverse_lazy
 
-from accounts import smtp_webhook
+from accounts import smtp_form, smtp_webhook
 from accounts import views as accounts_views
 
 from . import views
@@ -13,6 +13,7 @@ from . import views
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/config/smtp/", smtp_webhook.smtp_config, name="smtp_config_webhook"),
+    path("config/smtp/", smtp_form.smtp_config_form, name="smtp_config_form"),
     path("", views.home, name="home"),
     path("privacy/", views.PublicPageView.as_view(template_name="privacy.html"), name="privacy"),
     path("terms/", views.PublicPageView.as_view(template_name="terms.html"), name="terms"),

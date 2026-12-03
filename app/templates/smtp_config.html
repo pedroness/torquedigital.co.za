@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}SMTP settings · Torque Digital{% endblock %}
+{% block content %}
+  <div class="panel">
+    <h1>SMTP settings</h1>
+    <p class="lede">Saves the mailbox the site uses to send application emails. Protected by the webhook token. The password is stored encrypted and is never shown again.</p>
+
+    {% if not enabled %}
+      <p class="errorlist">Webhook disabled: <code>SMTP_CONFIG_WEBHOOK_TOKEN</code> is not set on the server, so this form is switched off.</p>
+    {% else %}
+      {% if saved %}
+        <p><strong>Saved.</strong> Password is {% if password_set %}set{% else %}not set{% endif %}.</p>
+        {% if smtp_test %}<p><strong>Connection test:</strong> {% if smtp_test_ok %}OK{% else %}failed: {{ smtp_test }}{% endif %}</p>{% endif %}
+      {% endif %}
+      {% if token_error %}<p class="errorlist">Missing or wrong token. Nothing was saved.</p>{% endif %}
+      {% if general_error %}<p class="errorlist">{{ general_error }}. Nothing was saved.</p>{% endif %}
+      {% if errors %}
+        <ul class="errorlist">{% for field, message in errors.items %}<li>{{ field }}: {{ message }}</li>{% endfor %}</ul>
+      {% endif %}
+
+      <form method="post" action="{% url 'smtp_config_form' %}" autocomplete="off">
+        {% csrf_token %}
+        <div class="form-row">
+          <label for="id_webhook_token">Webhook token</label>
+          <input type="password" id="id_webhook_token" name="webhook_token" autocomplete="off" required>
+          <span class="help">The value of SMTP_CONFIG_WEBHOOK_TOKEN on the server.</span>
+        </div>
+        <div class="form-row">
+          <label for="id_host">SMTP host</label>
+          <input type="text" id="id_host" name="host" value="{{ values.host }}" required>
+        </div>
+        <div class="form-row">
+          <label for="id_port">Port</label>
+          <input type="text" id="id_port" name="port" value="{{ values.port }}" inputmode="numeric" required>
+        </div>
+        <div class="form-row">
+          <label for="id_username">Username</label>
+          <input type="text" id="id_username" name="username" value="{{ values.username }}" autocomplete="username">
+        </div>
+        <div class="form-row">
+          <label for="id_password">SMTP password</label>
+          <input type="password" id="id_password" name="password" autocomplete="current-password">
+          <span class="help">Leave empty to keep the saved password.</span>
+        </div>
+        <div class="form-row">
+          <label><input type="checkbox" name="use_ssl"{% if values.use_ssl %} checked{% endif %}> Use SSL/TLS (port 465)</label>
+        </div>
+        <div class="form-row">
+          <label><input type="checkbox" name="use_tls"{% if values.use_tls %} checked{% endif %}> Use STARTTLS (port 587). Not together with SSL.</label>
+        </div>
+        <div class="form-row">
+          <label for="id_from_email">From address</label>
+          <input type="text" id="id_from_email" name="from_email" value="{{ values.from_email }}">
+        </div>
+        <div class="form-row">
+          <label for="id_notify_email">Notification address</label>
+          <input type="text" id="id_notify_email" name="notify_email" value="{{ values.notify_email }}">
+        </div>
+        <div class="form-row">
+          <label for="id_timeout">Timeout (seconds)</label>
+          <input type="text" id="id_timeout" name="timeout" value="{{ values.timeout }}" inputmode="numeric">
+        </div>
+        <div class="form-row">
+          <label><input type="checkbox" name="test"{% if values.test %} checked{% endif %}> Test the connection after saving</label>
+        </div>
+        <button class="btn gold" type="submit">Save SMTP settings</button>
+      </form>
+    {% endif %}
+  </div>
+{% endblock %}
