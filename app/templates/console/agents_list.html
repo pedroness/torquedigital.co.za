@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Agents · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>Agents</h1>
+    <p class="note">Agents, their assignments and Operating Bible versions. Workflows are configured below.</p>
+  </div>
+  {% if is_admin %}
+    <div class="toolbar">
+      <a class="btn gold" href="{% url 'agents_create' %}">Add agent</a>
+      <a class="btn" href="{% url 'workflows_create' %}">Add workflow</a>
+      <a class="btn" href="{% url 'agent_types_create' %}">Add agent type</a>
+      <a class="btn" href="{% url 'connectors_create' %}">Add connector</a>
+    </div>
+  {% endif %}
+  {% if agents %}
+    <div class="table-wrap">
+      <table class="list">
+        <thead><tr><th>Name</th><th>Title</th><th>Role</th><th>Type</th><th>Rollout</th><th>Bible version</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for agent in agents %}
+            <tr>
+              <td><a href="{% url 'agents_detail' agent.pk %}">{{ agent.name }}</a></td>
+              <td>{{ agent.title }}</td>
+              <td>{{ agent.role }}</td>
+              <td>{{ agent.agent_type.name|default:"—" }}</td>
+              <td><a href="{% url 'rollouts_detail' agent.rollout_id %}">{{ agent.rollout.name }}</a></td>
+              <td>{% if agent.current_operating_bible_version %}<a href="{% url 'agents_bible' agent.pk agent.current_operating_bible_version.version %}">v{{ agent.current_operating_bible_version.version }}</a>{% else %}—{% endif %}</td>
+              {% if is_admin %}<td>{% include "console/_onboard.html" %}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No agents yet.</p>
+  {% endif %}
+
+  <section class="console-section" id="agent-types">
+    <h2>Agent types</h2>
+    <p class="meta">An agent type has a name and a description, and holds the initial inception set. Onboard for an agent of that type triggers that set. The agent's implementation plan is sourced from it, then updated for that agent.</p>
+    {% if agent_types %}
+      <div class="table-wrap">
+        <table class="list">
+          <thead><tr><th>Type</th><th>Description</th><th>Initial inception workflows</th><th>Agents</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for agent_type in agent_types %}
+              <tr>
+                <td>{{ agent_type.name }}</td>
+                <td>{{ agent_type.description|truncatechars:110|default:"—" }}</td>
+                <td>{{ agent_type.inception_count }}</td>
+                <td>{{ agent_type.agent_count }}</td>
+                {% if is_admin %}<td><a class="btn small quiet" href="{% url 'agent_types_edit' agent_type.pk %}">Edit</a></td>{% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No agent types yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="console-section" id="workflows">
+    <h2>Workflows</h2>
+    <p class="meta">Shared workflows. Changing a workflow or one of its actions creates a new Operating Bible version for every assigned agent.</p>
+    {% if workflows %}
+      <div class="table-wrap">
+        <table class="list">
+          <thead><tr><th>Workflow</th><th>Type</th><th>Description</th><th>Actions</th><th>Assigned agents</th></tr></thead>
+          <tbody>
+            {% for workflow in workflows %}
+              <tr>
+                <td><a href="{% url 'workflows_detail' workflow.pk %}">{{ workflow.name }}</a></td>
+                <td>{{ workflow.get_workflow_type_display }}</td>
+                <td>{{ workflow.description|truncatechars:110|default:"—" }}</td>
+                <td>{{ workflow.action_count }}</td>
+                <td>{{ workflow.agent_count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No workflows yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="console-section" id="connectors">
+    <h2>Connectors</h2>
+    <p class="meta">Our proprietary tools, such as OCR or a video flow. An action with Connector enabled asks the agent to use one; otherwise the agent does the action itself. Credentials stay in the vault; Bibles show "Stored in vault". Editing a connector publishes a new Bible for every agent on an action that uses it.</p>
+    {% if connectors %}
+      <div class="table-wrap">
+        <table class="list">
+          <thead><tr><th>Connector</th><th>Credentials</th><th>Actions using it</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for connector in connectors %}
+              <tr>
+                <td>{{ connector.name }}</td>
+                <td>{% if connector.credential_ref %}Stored in vault{% else %}Not configured{% endif %}</td>
+                <td>{{ connector.action_count }}</td>
+                {% if is_admin %}<td><a class="btn small quiet" href="{% url 'connectors_edit' connector.pk %}">Edit</a></td>{% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No connectors yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

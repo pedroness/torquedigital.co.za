@@ -6,6 +6,7 @@ from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 from django.urls import path, reverse_lazy
 
 from accounts import smtp_form, smtp_webhook
+from accounts import agent_api, console_views
 from accounts import views as accounts_views
 
 from . import views
@@ -18,9 +19,75 @@ urlpatterns = [
     path("privacy/", views.PublicPageView.as_view(template_name="privacy.html"), name="privacy"),
     path("terms/", views.PublicPageView.as_view(template_name="terms.html"), name="terms"),
     path("contact/", views.PublicPageView.as_view(template_name="contact.html"), name="contact"),
-    path("rollouts/", views.board_page, {"section": "rollouts"}, name="rollouts"),
-    path("agents/", views.board_page, {"section": "agents"}, name="agents"),
-    path("companies/", views.board_page, {"section": "companies"}, name="companies"),
+    path("rollouts/", console_views.rollouts_list, name="rollouts"),
+    path("rollouts/new/", console_views.rollouts_create, name="rollouts_create"),
+    path("rollouts/<uuid:pk>/", console_views.rollouts_detail, name="rollouts_detail"),
+    path("agents/", console_views.agents_list, name="agents"),
+    path("agents/new/", console_views.agents_create, name="agents_create"),
+    path("agents/<uuid:pk>/", console_views.agents_detail, name="agents_detail"),
+    path("agents/<uuid:pk>/edit/", console_views.agents_edit, name="agents_edit"),
+    path("agents/<uuid:pk>/onboard/", console_views.agents_onboard, name="agents_onboard"),
+    path("agents/<uuid:pk>/bible/<int:version>/", console_views.agents_bible, name="agents_bible"),
+    path("agents/<uuid:pk>/access/new/", console_views.agents_access, name="agents_access_create"),
+    path("agents/<uuid:pk>/access/<uuid:access_pk>/", console_views.agents_access, name="agents_access_edit"),
+    path(
+        "agents/<uuid:pk>/access/<uuid:access_pk>/delete/",
+        console_views.agents_access_delete,
+        name="agents_access_delete",
+    ),
+    path(
+        "agents/<uuid:pk>/credentials/new/",
+        console_views.agents_credential_create,
+        name="agents_credential_create",
+    ),
+    path(
+        "agents/<uuid:pk>/credentials/<uuid:credential_pk>/revoke/",
+        console_views.agents_credential_revoke,
+        name="agents_credential_revoke",
+    ),
+    path("agents/types/new/", console_views.agent_types_edit, name="agent_types_create"),
+    path("agents/types/<uuid:pk>/", console_views.agent_types_edit, name="agent_types_edit"),
+    path("agents/connectors/new/", console_views.connectors_edit, name="connectors_create"),
+    path("agents/connectors/<uuid:pk>/", console_views.connectors_edit, name="connectors_edit"),
+    path("api/agent/me/", agent_api.me, name="agent_api_me"),
+    path("api/agent/bible/", agent_api.bible, name="agent_api_bible"),
+    path("api/agent/runs/", agent_api.runs, name="agent_api_runs"),
+    path(
+        "api/agent/workflows/<uuid:workflow_id>/trigger/",
+        agent_api.trigger_workflow,
+        name="agent_api_trigger_workflow",
+    ),
+    path(
+        "api/agent/runs/<uuid:run_id>/actions/<uuid:action_id>/",
+        agent_api.dispatch,
+        name="agent_api_dispatch",
+    ),
+    path("api/agent/runs/<uuid:run_id>/complete/", agent_api.complete_run, name="agent_api_complete_run"),
+    path(
+        "api/agent/connectors/<uuid:connector_id>/trigger/",
+        agent_api.trigger_connector,
+        name="agent_api_trigger_connector",
+    ),
+    path("agents/workflows/new/", console_views.workflows_create, name="workflows_create"),
+    path("agents/workflows/<uuid:pk>/", console_views.workflows_detail, name="workflows_detail"),
+    path(
+        "agents/workflows/<uuid:pk>/actions/new/",
+        console_views.workflow_action_edit,
+        name="workflow_action_create",
+    ),
+    path(
+        "agents/workflows/<uuid:pk>/actions/<uuid:action_pk>/",
+        console_views.workflow_action_edit,
+        name="workflow_action_edit",
+    ),
+    path(
+        "agents/workflows/<uuid:pk>/actions/<uuid:action_pk>/delete/",
+        console_views.workflow_action_delete,
+        name="workflow_action_delete",
+    ),
+    path("companies/", console_views.companies_list, name="companies"),
+    path("companies/new/", console_views.companies_create, name="companies_create"),
+    path("companies/<uuid:pk>/", console_views.companies_detail, name="companies_detail"),
     path("profile/", accounts_views.profile, name="profile"),
     path("clients/", accounts_views.clients_list, name="clients_list"),
     path("clients/<int:pk>/", accounts_views.clients_detail, name="clients_detail"),

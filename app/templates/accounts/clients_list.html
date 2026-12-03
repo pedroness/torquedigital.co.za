@@ -3,7 +3,7 @@
 {% block content %}
   <div class="board-heading">
     <h1>Clients</h1>
-    <p class="note">Admin only — every client profile is listed here.</p>
+    <p class="note">Admin only — users with the rollout role are listed here.</p>
   </div>
   <div class="toolbar">
     <form method="get" action="{% url 'clients_list' %}">
@@ -38,6 +38,10 @@
       </table>
     </div>
   {% else %}
+    {% if query %}
     <p class="empty">No client profiles match that search.</p>
+  {% else %}
+    <p class="empty">No users have the rollout role yet.</p>
+  {% endif %}
   {% endif %}
 {% endblock %}

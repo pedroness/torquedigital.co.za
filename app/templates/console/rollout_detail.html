@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ rollout.name }} · Rollouts · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>{{ rollout.name }}</h1>
+    <p class="note">Rollout · {{ rollout.date|date:"j M Y" }} · <a href="{% url 'rollouts' %}">All rollouts</a></p>
+  </div>
+
+  <section class="console-section">
+    <h2>Agents in this rollout</h2>
+    {% if agents %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Name</th><th>Title</th><th>Role</th><th>Bible</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for agent in agents %}
+            <tr>
+              <td><a href="{% url 'agents_detail' agent.pk %}">{{ agent.name }}</a></td>
+              <td>{{ agent.title }}</td>
+              <td>{{ agent.role }}</td>
+              <td>{% if agent.current_operating_bible_version %}v{{ agent.current_operating_bible_version.version }}{% else %}—{% endif %}</td>
+              {% if is_admin %}<td>{% include "console/_onboard.html" %}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}
+      <p class="empty">No agents in this rollout yet.{% if is_admin %} <a href="{% url 'agents_create' %}">Add an agent</a>.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  <section class="console-section">
+    <h2>Rollout history</h2>
+    {% if history %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Started</th><th>Ended</th><th>Status</th><th>Workflow runs</th><th>Logs &amp; errors</th></tr></thead>
+        <tbody>
+          {% for entry in history %}
+            <tr>
+              <td>{{ entry.started_at|date:"j M Y, H:i" }}</td>
+              <td>{{ entry.ended_at|date:"j M Y, H:i"|default:"—" }}</td>
+              <td><span class="badge {% if entry.status == 'succeeded' or entry.status == 'completed' %}ok{% elif entry.status == 'failed' %}bad{% else %}warn{% endif %}">{{ entry.status }}</span></td>
+              <td>
+                {% for run in entry.workflow_runs.all %}
+                  <div>{{ run.workflow.name }} · <a href="{% url 'agents_detail' run.agent_id %}">{{ run.agent.name }}</a> · <a href="{% url 'agents_bible' run.agent_id run.operating_bible_version.version %}">bible v{{ run.operating_bible_version.version }}</a> · {{ run.status }}</div>
+                {% empty %}—{% endfor %}
+              </td>
+              <td>
+                {% if entry.logs or entry.errors %}
+                  <details class="logs">
+                    <summary>{{ entry.logs|length }} log{{ entry.logs|length|pluralize }}, {{ entry.errors|length }} error{{ entry.errors|length|pluralize }}</summary>
+                    {% if entry.logs %}<p class="meta">Logs</p><ul>{% for log in entry.logs %}<li>{% if log.at %}<span class="meta">{{ log.at }}</span> {% endif %}{% if log.message %}{{ log.message }}{% else %}{{ log }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+                    {% if entry.errors %}<p class="meta">Errors</p><ul class="errorlist">{% for err in entry.errors %}<li>{% if err.message %}{{ err.message }}{% else %}{{ err }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+                  </details>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}
+      <p class="empty">This rollout has not run yet.</p>
+    {% endif %}
+  </section>
+
+  {% include "console/_inline_form.html" with form_heading="Edit rollout" form_lede="Saving a new name or date creates a new Operating Bible version for every agent in this rollout." %}
+{% endblock %}

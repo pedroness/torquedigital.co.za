@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from .captcha import CAPTCHA_ERROR, SESSION_ANSWER_KEY, SESSION_QUESTION_KEY
 from .models import ClientProfile, ProjectApplication
-from .permissions import ADMIN_GROUP_NAME, is_admin_user
+from .permissions import ADMIN_GROUP_NAME, is_admin_user, set_rollout
 
 
 def post_with_captcha(client, url, data, get_url=None):
@@ -131,19 +131,28 @@ class AdminClientPermissionTests(TestCase):
         self.assertEqual(detail_response.status_code, 403)
         self.assertNotContains(list_response, "Client Two", status_code=403)
 
-    def test_staff_admin_can_list_and_search_all_profiles(self):
+    def test_staff_admin_sees_only_rollout_clients(self):
+        set_rollout(self.client_user, True)
         self.client.force_login(self.staff_admin)
         response = self.client.get(reverse("clients_list"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Client One")
-        self.assertContains(response, "Client Two")
+        self.assertNotContains(response, "Client Two")
         self.assertContains(response, "Clients</a>")  # navbar link
+        self.assertContains(response, "users with the rollout role are listed here")
 
         response = self.client.get(reverse("clients_list"), {"q": "One Ltd"})
         self.assertContains(response, "Client One")
         self.assertNotContains(response, "Client Two")
 
-    def test_group_admin_can_view_and_edit_any_profile(self):
+    def test_clients_detail_hides_users_without_rollout(self):
+        self.client.force_login(self.staff_admin)
+        url = reverse("clients_detail", args=[self.other.client_profile.pk])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 404)
+
+    def test_group_admin_can_view_and_edit_rollout_profile(self):
+        set_rollout(self.other, True)
         self.client.force_login(self.group_admin)
         url = reverse("clients_detail", args=[self.other.client_profile.pk])
         response = self.client.get(url)
@@ -207,7 +216,9 @@ class PublicSiteTests(TestCase):
         self.assertRedirects(response, reverse("rollouts"))
         board = self.client.get(reverse("rollouts"))
         self.assertEqual(board.status_code, 200)
-        self.assertContains(board, "Google account setup")
+        self.assertNotContains(board, "Google account setup")
+        self.assertNotContains(board, "Sample board")
+        self.assertContains(board, "No rollouts yet.")
         self.assertContains(board, ">Rollouts</a>")
         self.assertContains(board, "Sign out")
         self.assertNotContains(board, ">Clients</a>")

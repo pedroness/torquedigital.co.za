@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}{{ agent.name }} · Agents · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>{{ agent.name }}</h1>
+    <p class="note">{{ agent.title }} · <a href="{% url 'agents' %}">All agents</a></p>
+  </div>
+  {% if is_admin %}
+    <div class="toolbar">
+      <a class="btn gold" href="{% url 'agents_edit' agent.pk %}">Edit agent &amp; assignments</a>
+      <a class="btn" href="{% url 'agents_access_create' agent.pk %}">Add service access</a>
+      <a class="btn" href="{% url 'agents_credential_create' agent.pk %}">Issue API token</a>
+      {% include "console/_onboard.html" with button_class="btn gold" %}
+    </div>
+  {% endif %}
+
+  <div class="detail-grid">
+    {% if agent.picture %}<div class="item"><div class="k">Picture</div><div class="v"><img src="{{ agent.picture }}" alt="{{ agent.name }}" style="max-width:96px;max-height:96px;border-radius:8px"></div></div>{% endif %}
+    <div class="item"><div class="k">Role</div><div class="v">{{ agent.role }}</div><div class="meta">Job role. This is not the Django agent group, and not the agent type.</div></div>
+    <div class="item"><div class="k">Agent type</div><div class="v">{% if agent.agent_type %}{% if is_admin %}<a href="{% url 'agent_types_edit' agent.agent_type_id %}">{{ agent.agent_type.name }}</a>{% else %}{{ agent.agent_type.name }}{% endif %}{% else %}—{% endif %}</div><div class="meta">Onboard triggers this type's initial inception set.</div></div>
+    <div class="item"><div class="k">Django user</div><div class="v">{{ agent.user.get_username }}</div><div class="meta">Own account in the agent role. No password; the bot uses API tokens.</div></div>
+    <div class="item"><div class="k">Birthday</div><div class="v">{{ agent.birthday|date:"j M Y"|default:"—" }}</div></div>
+    <div class="item"><div class="k">Phone number</div><div class="v">{{ agent.phone_number|default:"—" }}</div></div>
+    <div class="item"><div class="k">Voice</div><div class="v">{{ agent.voice|default:"—" }}</div></div>
+    <div class="item"><div class="k">Rollout</div><div class="v"><a href="{% url 'rollouts_detail' agent.rollout_id %}">{{ agent.rollout.name }}</a> · {{ agent.rollout.date|date:"j M Y" }}</div></div>
+    <div class="item"><div class="k">Current Operating Bible</div><div class="v">{% if agent.current_operating_bible_version %}<a href="{% url 'agents_bible' agent.pk agent.current_operating_bible_version.version %}">v{{ agent.current_operating_bible_version.version }}</a>{% else %}—{% endif %}</div></div>
+    <div class="item"><div class="k">Webhook URL</div><div class="v">{{ agent.webhook_url|default:"—" }}</div></div>
+    <div class="item"><div class="k">Webhook secret reference</div><div class="v">{{ agent.webhook_secret_ref|default:"—" }}</div><div class="meta">Reference only — the secret stays in the vault.</div></div>
+    <div class="item"><div class="k">Job specification</div><div class="v">{{ agent.job_specification|linebreaksbr|default:"—" }}</div></div>
+    <div class="item"><div class="k">Implementation plan (inception instructions)</div><div class="v">{{ agent.implementation_plan|linebreaksbr|default:"—" }}</div><div class="meta">Sourced from the agent type's initial inception set, then updated for this agent. Onboard does not overwrite a plan already set here.</div></div>
+  </div>
+
+  <section class="console-section">
+    <h2>Companies</h2>
+    {% if company_links %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Brand</th><th>Legal name</th><th>Home company</th></tr></thead>
+        <tbody>
+          {% for link in company_links %}
+            <tr>
+              <td><a href="{% url 'companies_detail' link.company_id %}">{{ link.company.brand_name }}</a></td>
+              <td>{{ link.company.legal_name }}</td>
+              <td>{% if link.is_home_company %}<span class="badge gold">Home</span>{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">No companies assigned.</p>{% endif %}
+  </section>
+
+  <section class="console-section">
+    <h2>Service access</h2>
+    <p class="meta">Credentials stay in the vault; only references are stored.</p>
+    {% if grants %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Service</th><th>Company</th><th>Allowed operations</th><th>Credential reference</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for grant in grants %}
+            <tr>
+              <td>{{ grant.service.name }}</td>
+              <td>{% if grant.company %}{{ grant.company.brand_name }}{% else %}Shared (all assigned companies){% endif %}</td>
+              <td>{{ grant.allowed_operations|join:", "|default:"—" }}</td>
+              <td>{{ grant.credential_ref|default:"—" }}</td>
+              {% if is_admin %}
+                <td>
+                  <a class="btn small quiet" href="{% url 'agents_access_edit' agent.pk grant.pk %}">Edit</a>
+                  <form class="inline-form" method="post" action="{% url 'agents_access_delete' agent.pk grant.pk %}">{% csrf_token %}<button class="btn small quiet" type="submit">Remove</button></form>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">No service access granted.</p>{% endif %}
+  </section>
+
+  <section class="console-section">
+    <h2>Workflows</h2>
+    {% if workflow_links %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Workflow</th><th>Type</th><th>Can alter</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for link in workflow_links %}
+            {% with workflow=link.workflow %}
+            <tr>
+              <td><a href="{% url 'workflows_detail' workflow.pk %}">{{ workflow.name }}</a></td>
+              <td>{{ workflow.get_workflow_type_display }}</td>
+              <td>{% if link.can_alter %}<span class="badge gold">Yes</span>{% else %}No{% endif %}</td>
+              <td>{% for action in workflow.actions.all %}{{ action.position }}. {{ action.name }}{% if not forloop.last %} → {% endif %}{% empty %}—{% endfor %}</td>
+            </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">No workflows assigned.</p>{% endif %}
+  </section>
+
+  <section class="console-section">
+    <h2>Operating Bible versions</h2>
+    <p class="meta">Each version stores the complete JSON.</p>
+    {% if versions %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Version</th><th>Created</th><th>Saved by</th><th>Change</th></tr></thead>
+        <tbody>
+          {% for v in versions %}
+            <tr>
+              <td><a href="{% url 'agents_bible' agent.pk v.version %}">v{{ v.version }}</a>{% if agent.current_operating_bible_version_id == v.pk %} <span class="badge gold">Current</span>{% endif %}</td>
+              <td>{{ v.created_at|date:"j M Y, H:i" }}</td>
+              <td>{{ v.admin_change.saved_by|default:"—" }}</td>
+              <td>{% for c in v.admin_change.changes %}{{ c.action }} {{ c.model }}{% if c.fields %} ({{ c.fields|join:", " }}){% endif %}{% if not forloop.last %}; {% endif %}{% empty %}—{% endfor %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">No Operating Bible version yet.</p>{% endif %}
+  </section>
+
+  <section class="console-section">
+    <h2>API tokens</h2>
+    <p class="meta">The bot calls Django with Authorization: Bearer &lt;token_id&gt;.&lt;secret&gt;. Only a hash of the secret is stored.</p>
+    {% if credentials %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Label</th><th>Token ID</th><th>Created</th><th>Expires</th><th>Status</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for c in credentials %}
+            <tr>
+              <td>{{ c.label }}</td>
+              <td><code>{{ c.token_id }}</code></td>
+              <td>{{ c.created_at|date:"j M Y, H:i" }}</td>
+              <td>{{ c.expires_at|date:"j M Y, H:i"|default:"—" }}</td>
+              <td>{% if c.revoked_at %}Revoked {{ c.revoked_at|date:"j M Y" }}{% elif c.is_active %}Active{% else %}Expired{% endif %}</td>
+              {% if is_admin %}
+                <td>{% if not c.revoked_at %}<form class="inline-form" method="post" action="{% url 'agents_credential_revoke' agent.pk c.pk %}">{% csrf_token %}<button class="btn small quiet" type="submit">Revoke</button></form>{% endif %}</td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">No API tokens issued.</p>{% endif %}
+  </section>
+
+  <section class="console-section">
+    <h2>Recent workflow runs</h2>
+    {% if runs %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Started</th><th>Workflow</th><th>Trigger</th><th>Bible version used</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+            <tr>
+              <td>{{ run.started_at|date:"j M Y, H:i" }}</td>
+              <td>{{ run.workflow.name }}</td>
+              <td>{{ run.get_trigger_display }}</td>
+              <td><a href="{% url 'agents_bible' agent.pk run.operating_bible_version.version %}">v{{ run.operating_bible_version.version }}</a></td>
+              <td>{{ run.status }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">No workflow runs yet.</p>{% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,26 @@
+<style>
+  .console-section { margin: 22px 0 0; }
+  .console-section > h2 { font-size: 16px; margin: 0 0 10px; color: var(--ink); }
+  .console-section > .meta { margin-top: -4px; }
+  .panel.wide { max-width: 1100px; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 14px 0; }
+  .detail-grid .item { background: #fff; border-radius: var(--radius-card); box-shadow: var(--card-shadow); padding: 10px 12px; }
+  .detail-grid .item .k { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  .detail-grid .item .v { font-size: 14px; color: var(--ink); margin-top: 3px; word-break: break-word; }
+  pre.json { background: #0f172a; color: #e2e8f0; border-radius: var(--radius-card); padding: 12px 14px; font-size: 12px; line-height: 1.45; overflow: auto; max-height: 560px; margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; }
+  pre.json.short { max-height: 220px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--col-bg); color: var(--ink); }
+  .badge.gold { background: var(--gold); color: #111; }
+  .badge.ok { background: #dcfce7; color: #166534; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.bad { background: #fee2e2; color: #991b1b; }
+  .form-row textarea.mono, textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .form-row ul, .form-row div > div { list-style: none; padding: 0; margin: 4px 0; }
+  .form-row input[type="url"], .form-row input[type="date"] { width: 100%; box-sizing: border-box; height: var(--control-height); padding: 0 12px; border: 1px solid #c1c7d0; border-radius: 8px; font: inherit; }
+  .form-row select { max-width: 100%; }
+  .inline-form { display: inline; margin: 0; }
+  .btn.small { padding: 4px 10px; font-size: 12px; height: auto; min-height: 0; }
+  .sub-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
+  .judgment { font-size: 12px; }
+  details.logs summary { cursor: pointer; color: var(--navy); font-weight: 600; }
+</style>

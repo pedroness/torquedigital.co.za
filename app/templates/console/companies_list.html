@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Companies · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>Companies</h1>
+    <p class="note">Companies agents work for. Settings feed each assigned agent's Operating Bible.</p>
+  </div>
+  {% if is_admin %}
+    <div class="toolbar"><a class="btn gold" href="{% url 'companies_create' %}">Add company</a></div>
+  {% endif %}
+  {% if companies %}
+    <div class="table-wrap">
+      <table class="list">
+        <thead><tr><th>Brand name</th><th>Legal name</th><th>Assigned agents</th></tr></thead>
+        <tbody>
+          {% for company in companies %}
+            <tr>
+              <td><a href="{% url 'companies_detail' company.pk %}">{{ company.brand_name }}</a></td>
+              <td>{{ company.legal_name }}</td>
+              <td>{{ company.agent_count }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No companies yet.</p>
+  {% endif %}
+{% endblock %}

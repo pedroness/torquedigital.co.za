@@ -19,7 +19,7 @@ from .forms import (
     SignUpForm,
 )
 from .models import ClientProfile
-from .permissions import is_admin_user
+from .permissions import ROLLOUT_GROUP_NAME, is_admin_user, is_rollout_user
 
 
 def _require_admin(request):
@@ -66,7 +66,11 @@ def profile(request):
 def clients_list(request):
     _require_admin(request)
     query = request.GET.get("q", "").strip()
-    clients = ClientProfile.objects.select_related("user").all()
+    clients = (
+        ClientProfile.objects.select_related("user")
+        .filter(user__groups__name=ROLLOUT_GROUP_NAME)
+        .distinct()
+    )
     if query:
         clients = clients.filter(
             Q(name__icontains=query)
@@ -84,7 +88,12 @@ def clients_list(request):
 @login_required
 def clients_detail(request, pk):
     _require_admin(request)
-    profile = get_object_or_404(ClientProfile.objects.select_related("user"), pk=pk)
+    profile = get_object_or_404(
+        ClientProfile.objects.select_related("user").filter(
+            user__groups__name=ROLLOUT_GROUP_NAME
+        ),
+        pk=pk,
+    )
     if request.method == "POST":
         form = ClientProfileForm(request.POST, instance=profile)
         if form.is_valid():
@@ -150,6 +159,7 @@ def users_list(request):
         rows.append({
             "user": user,
             "is_admin": is_admin_user(user),
+            "is_rollout": is_rollout_user(user),
             "has_password": user.has_usable_password(),
         })
     return render(

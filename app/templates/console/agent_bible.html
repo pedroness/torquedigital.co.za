@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ agent.name }} · Bible v{{ bible.version }} · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>{{ agent.name }} · Operating Bible v{{ bible.version }}{% if is_current %} <span class="badge gold">Current</span>{% endif %}</h1>
+    <p class="note"><a href="{% url 'agents_detail' agent.pk %}">Back to {{ agent.name }}</a></p>
+  </div>
+  <div class="detail-grid">
+    <div class="item"><div class="k">Created</div><div class="v">{{ bible.created_at|date:"j M Y, H:i" }}</div></div>
+    <div class="item"><div class="k">Previous version</div><div class="v">{% if bible.previous_version %}<a href="{% url 'agents_bible' agent.pk bible.previous_version.version %}">v{{ bible.previous_version.version }}</a>{% else %}— (from template){% endif %}</div></div>
+    <div class="item"><div class="k">Saved by</div><div class="v">{{ bible.admin_change.saved_by|default:"—" }}{% if bible.admin_change %} · {{ bible.admin_change.saved_at|date:"j M Y, H:i" }}{% endif %}</div></div>
+  </div>
+  <section class="console-section">
+    <h2>Change that created this version</h2>
+    <pre class="json short">{{ changes_json }}</pre>
+  </section>
+  <section class="console-section">
+    <h2>Complete document</h2>
+    <pre class="json">{{ document_json }}</pre>
+  </section>
+{% endblock %}

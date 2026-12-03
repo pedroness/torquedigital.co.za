@@ -5,7 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 
 from .captcha import CAPTCHA_ERROR, captcha_field, check_captcha
 from .models import ClientProfile, ProjectApplication
-from .permissions import is_admin_user, set_administrator
+from .permissions import is_admin_user, is_rollout_user, set_administrator, set_rollout
 
 
 class CaptchaFormMixin:
@@ -116,6 +116,11 @@ class AdminUserCreateForm(UserCreationForm):
         label="Administrator",
         help_text="Administrators can manage users and change SMTP settings.",
     )
+    is_rollout = forms.BooleanField(
+        required=False,
+        label="Rollout",
+        help_text="Users with the rollout role are listed under Clients.",
+    )
     is_active = forms.BooleanField(required=False, initial=True, label="Active")
 
     class Meta:
@@ -129,6 +134,7 @@ class AdminUserCreateForm(UserCreationForm):
         if commit:
             user.save()
             set_administrator(user, self.cleaned_data.get("is_admin", False))
+            set_rollout(user, self.cleaned_data.get("is_rollout", False))
         return user
 
 
@@ -137,6 +143,11 @@ class AdminUserEditForm(forms.ModelForm):
         required=False,
         label="Administrator",
         help_text="Administrators can manage users and change SMTP settings.",
+    )
+    is_rollout = forms.BooleanField(
+        required=False,
+        label="Rollout",
+        help_text="Users with the rollout role are listed under Clients.",
     )
     new_password1 = forms.CharField(
         required=False,
@@ -158,6 +169,7 @@ class AdminUserEditForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.actor = actor
         self.fields["is_admin"].initial = is_admin_user(self.instance)
+        self.fields["is_rollout"].initial = is_rollout_user(self.instance)
         if actor is not None and actor.pk == self.instance.pk:
             self.fields["is_admin"].disabled = True
             self.fields["is_active"].disabled = True
@@ -192,4 +204,5 @@ class AdminUserEditForm(forms.ModelForm):
             user.save()
             if not (self.actor is not None and self.actor.pk == user.pk):
                 set_administrator(user, self.cleaned_data.get("is_admin", False))
+            set_rollout(user, self.cleaned_data.get("is_rollout", False))
         return user

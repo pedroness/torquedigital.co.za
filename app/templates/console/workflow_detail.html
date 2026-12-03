@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ workflow.name }} · Workflows · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>{{ workflow.name }}</h1>
+    <p class="note">{{ workflow.get_workflow_type_display }} workflow · <a href="{% url 'agents' %}#workflows">All workflows</a></p>
+  </div>
+  {% if workflow.description %}<p class="meta">{{ workflow.description }}</p>{% endif %}
+  {% if is_admin %}
+    <div class="toolbar"><a class="btn gold" href="{% url 'workflow_action_create' workflow.pk %}">Add action</a></div>
+  {% endif %}
+
+  <section class="console-section">
+    <h2>Ordered actions</h2>
+    {% if actions %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>#</th><th>Action</th><th>Instruction</th><th>Judgment</th><th>Connector</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for row in actions %}
+            <tr>
+              <td>{{ row.action.position }}</td>
+              <td>{{ row.action.name }}</td>
+              <td>{{ row.action.instruction|linebreaksbr|default:"—" }}</td>
+              <td class="judgment">{% if row.action.judgment %}<pre class="json short">{{ row.judgment_json }}</pre>{% else %}—{% endif %}</td>
+              <td>
+                {% if row.action.connector_enabled %}
+                  <span class="badge gold">Uses our tool</span>
+                  {% for c in row.action.connectors.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                  {% if row.action.connector_input_mapping %}<pre class="json short">{{ row.mapping_json }}</pre>{% endif %}
+                {% else %}Agent does it itself{% endif %}
+              </td>
+              {% if is_admin %}
+                <td>
+                  <a class="btn small quiet" href="{% url 'workflow_action_edit' workflow.pk row.action.pk %}">Edit</a>
+                  <form class="inline-form" method="post" action="{% url 'workflow_action_delete' workflow.pk row.action.pk %}">{% csrf_token %}<button class="btn small quiet" type="submit">Remove</button></form>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">No actions yet.</p>{% endif %}
+  </section>
+
+  <section class="console-section">
+    <h2>Assigned agents</h2>
+    <p class="meta">Assign workflows, and permission to alter them, from each agent's edit page. Only agents that can alter a workflow can trigger it through an incoming webhook.</p>
+    {% if links %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Agent</th><th>Title</th><th>Can alter</th><th>Current bible</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for link in links %}
+            {% with agent=link.agent %}
+            <tr>
+              <td><a href="{% url 'agents_detail' agent.pk %}">{{ agent.name }}</a></td>
+              <td>{{ agent.title }}</td>
+              <td>{% if link.can_alter %}<span class="badge gold">Yes</span>{% else %}No{% endif %}</td>
+              <td>{% if agent.current_operating_bible_version %}<a href="{% url 'agents_bible' agent.pk agent.current_operating_bible_version.version %}">v{{ agent.current_operating_bible_version.version }}</a>{% else %}—{% endif %}</td>
+              {% if is_admin %}<td>{% include "console/_onboard.html" %}</td>{% endif %}
+            </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">No agents assigned.</p>{% endif %}
+  </section>
+
+  {% include "console/_inline_form.html" with form_heading="Edit workflow" form_lede="Saving creates a new Operating Bible version for every assigned agent." %}
+{% endblock %}

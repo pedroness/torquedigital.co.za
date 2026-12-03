@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ company.brand_name }} · Companies · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>{{ company.brand_name }}</h1>
+    <p class="note">{{ company.legal_name }} · <a href="{% url 'companies' %}">All companies</a></p>
+  </div>
+
+  <section class="console-section">
+    <h2>Assigned agents</h2>
+    {% if links %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Agent</th><th>Title</th><th>Rollout</th><th>Home company</th><th>Bible</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for link in links %}
+            <tr>
+              <td><a href="{% url 'agents_detail' link.agent_id %}">{{ link.agent.name }}</a></td>
+              <td>{{ link.agent.title }}</td>
+              <td>{{ link.agent.rollout.name }}</td>
+              <td>{% if link.is_home_company %}<span class="badge gold">Home</span>{% else %}—{% endif %}</td>
+              <td>{% if link.agent.current_operating_bible_version %}v{{ link.agent.current_operating_bible_version.version }}{% else %}—{% endif %}</td>
+              {% if is_admin %}<td>{% include "console/_onboard.html" with agent=link.agent %}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">No agents assigned. Assign companies from an agent's edit page.</p>{% endif %}
+  </section>
+
+  {% if not form %}
+    <section class="console-section">
+      <h2>Settings</h2>
+      <pre class="json short">{{ settings_json }}</pre>
+    </section>
+  {% endif %}
+
+  {% include "console/_inline_form.html" with form_heading="Edit company" form_lede="Saving creates a new Operating Bible version for every agent assigned to this company." %}
+{% endblock %}

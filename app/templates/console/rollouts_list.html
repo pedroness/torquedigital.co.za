@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Rollouts · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>Rollouts</h1>
+    <p class="note">Each rollout groups agents and keeps a history of its executions.</p>
+  </div>
+  {% if is_admin %}
+    <div class="toolbar"><a class="btn gold" href="{% url 'rollouts_create' %}">Add rollout</a></div>
+  {% endif %}
+  {% if rollouts %}
+    <div class="table-wrap">
+      <table class="list">
+        <thead><tr><th>Name</th><th>Date</th><th>Agents</th><th>Latest run</th></tr></thead>
+        <tbody>
+          {% for rollout in rollouts %}
+            <tr>
+              <td><a href="{% url 'rollouts_detail' rollout.pk %}">{{ rollout.name }}</a></td>
+              <td>{{ rollout.date|date:"j M Y" }}</td>
+              <td>{{ rollout.agent_count }}</td>
+              <td>
+                {% if rollout.latest_status %}
+                  <span class="badge {% if rollout.latest_status == 'succeeded' or rollout.latest_status == 'completed' %}ok{% elif rollout.latest_status == 'failed' %}bad{% else %}warn{% endif %}">{{ rollout.latest_status }}</span>
+                  <span class="meta">{{ rollout.latest_started|date:"j M Y, H:i" }}</span>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No rollouts yet.</p>
+  {% endif %}
+{% endblock %}

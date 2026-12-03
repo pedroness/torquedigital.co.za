@@ -1,0 +1,813 @@
+"""Rollouts, Agents (incl. workflows and connectors) and Companies tabs.
+
+Signed-in users can view. Only administrators can save, and every save that
+affects how an agent operates versions the affected agents' Operating Bibles
+(see accounts/bible.py).
+"""
+
+import json
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.core.serializers.json import DjangoJSONEncoder
+from django.db import transaction
+from django.db.models import Count, OuterRef, Subquery
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from .agent_auth import issue_credential, revoke_credential
+from .bible import (
+    agents_for_agent_type,
+    agents_for_connector,
+    load_template,
+    record_admin_change,
+    seed_implementation_plan,
+    type_inception_workflows,
+)
+from .console_forms import (
+    AgentForm,
+    AgentTypeForm,
+    CompanyForm,
+    ConnectorForm,
+    RolloutForm,
+    ServiceAccessForm,
+    WorkflowActionForm,
+    WorkflowForm,
+)
+from .models import (
+    Agent,
+    AgentType,
+    AgentApiCredential,
+    AgentCompany,
+    AgentServiceAccess,
+    AgentWorkflow,
+    Company,
+    Connector,
+    Rollout,
+    RolloutHistory,
+    Workflow,
+    WorkflowAction,
+)
+from .permissions import is_admin_user
+from .runner import trigger_inception
+
+# Vault references are not secrets, but change records keep them out anyway.
+REDACTED_FIELDS = {"credential_ref", "webhook_secret_ref"}
+
+
+def _require_admin(request):
+    if not is_admin_user(request.user):
+        raise PermissionDenied("Only administrators can change console configuration.")
+
+
+
+def _safe_next(request, fallback):
+    candidate = request.POST.get("next") or ""
+    if candidate and url_has_allowed_host_and_scheme(
+        candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return candidate
+    return fallback
+
+
+def _jsonable(value):
+    return json.loads(json.dumps(value, cls=DjangoJSONEncoder, default=str))
+
+
+def _display(value):
+    if hasattr(value, "pk"):
+        return {"id": str(value.pk), "label": str(value)}
+    if isinstance(value, (list, tuple)) or hasattr(value, "model"):
+        return sorted(str(v) for v in value)
+    return _jsonable(value)
+
+
+def _field_changes(form, names=None):
+    names = names if names is not None else form.changed_data
+    changed = {}
+    for name in names:
+        if name not in form.changed_data:
+            continue
+        before = form.get_initial_for_field(form.fields[name], name) if name in form.fields else None
+        if name in form.fields and hasattr(form.fields[name], "queryset") and before is not None:
+            qs = form.fields[name].queryset
+            if isinstance(before, (list, tuple)):
+                before = list(qs.filter(pk__in=before))
+            else:
+                before = qs.filter(pk=getattr(before, "pk", before)).first()
+        if name in REDACTED_FIELDS:
+            changed[name] = {"changed": True, "value": "omitted"}
+            continue
+        changed[name] = {"from": _display(before), "to": _display(form.cleaned_data.get(name))}
+    return changed
+
+
+def _versioned_message(request, label, versions):
+    if versions:
+        names = ", ".join(f"{v.agent.name} → v{v.version}" for v in versions)
+        text = f"{label} saved. New Operating Bible versions: {names}."
+    else:
+        text = f"{label} saved. No agent is affected, so no Operating Bible version was created."
+    messages.success(request, text)
+
+
+def _change(model, obj, action, fields=None, **extra):
+    entry = {"model": model, "id": str(obj.pk), "label": str(obj), "action": action}
+    if fields:
+        entry["fields"] = fields
+    entry.update(extra)
+    return entry
+
+
+# --------------------------------------------------------------------- rollouts
+
+@login_required
+def rollouts_list(request):
+    latest = RolloutHistory.objects.filter(rollout=OuterRef("pk")).order_by("-started_at")
+    rollouts = Rollout.objects.annotate(
+        agent_count=Count("agents", distinct=True),
+        latest_status=Subquery(latest.values("status")[:1]),
+        latest_started=Subquery(latest.values("started_at")[:1]),
+    )
+    return render(
+        request,
+        "console/rollouts_list.html",
+        {"rollouts": rollouts, "nav_section": "rollouts"},
+    )
+
+
+@login_required
+def rollouts_create(request):
+    _require_admin(request)
+    form = RolloutForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            rollout = form.save()
+            record_admin_change(request.user, [_change("rollout", rollout, "create")], [])
+        messages.success(request, f"Rollout {rollout.name} has been created.")
+        return redirect("rollouts_detail", pk=rollout.pk)
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": "Add rollout",
+            "submit_label": "Create rollout",
+            "back_url": "rollouts",
+            "back_label": "Back to rollouts",
+            "nav_section": "rollouts",
+        },
+    )
+
+
+@login_required
+def rollouts_detail(request, pk):
+    rollout = get_object_or_404(Rollout, pk=pk)
+    form = None
+    if is_admin_user(request.user):
+        form = RolloutForm(request.POST or None, instance=rollout)
+    elif request.method == "POST":
+        raise PermissionDenied("Only administrators can change console configuration.")
+    if request.method == "POST" and form.is_valid():
+        if form.has_changed():
+            with transaction.atomic():
+                rollout = form.save()
+                fields = _field_changes(form)
+                _, versions = record_admin_change(
+                    request.user,
+                    [_change("rollout", rollout, "update", fields)],
+                    rollout.agents.all(),
+                )
+            _versioned_message(request, f"Rollout {rollout.name}", versions)
+        else:
+            messages.info(request, "No changes to save.")
+        return redirect("rollouts_detail", pk=rollout.pk)
+    history = rollout.history.annotate(run_count=Count("workflow_runs")).prefetch_related(
+        "workflow_runs__agent", "workflow_runs__workflow", "workflow_runs__operating_bible_version"
+    )
+    return render(
+        request,
+        "console/rollout_detail.html",
+        {
+            "rollout": rollout,
+            "form": form,
+            "agents": rollout.agents.select_related("current_operating_bible_version", "agent_type"),
+            "history": history,
+            "nav_section": "rollouts",
+        },
+    )
+
+
+# ---------------------------------------------------------------------- agents
+
+@login_required
+def agents_list(request):
+    agents = Agent.objects.select_related("rollout", "current_operating_bible_version", "user", "agent_type")
+    workflows = Workflow.objects.annotate(
+        action_count=Count("actions", distinct=True),
+        agent_count=Count("agent_links", distinct=True),
+    )
+    connectors = Connector.objects.annotate(action_count=Count("action_links", distinct=True))
+    return render(
+        request,
+        "console/agents_list.html",
+        {
+            "agents": agents,
+            "workflows": workflows,
+            "connectors": connectors,
+            "agent_types": AgentType.objects.annotate(
+                agent_count=Count("agents", distinct=True),
+                inception_count=Count("inception_links", distinct=True),
+            ),
+            "nav_section": "agents",
+        },
+    )
+
+
+def _apply_assignments(agent, form):
+    companies = list(form.cleaned_data.get("companies") or [])
+    home = form.cleaned_data.get("home_company")
+    AgentCompany.objects.filter(agent=agent).exclude(company__in=companies).delete()
+    # Clear the old home flag first so the one-home-company constraint holds.
+    AgentCompany.objects.filter(agent=agent, is_home_company=True).exclude(company=home).update(
+        is_home_company=False
+    )
+    for company in companies:
+        link, _ = AgentCompany.objects.get_or_create(agent=agent, company=company)
+        is_home = home is not None and company.pk == home.pk
+        if link.is_home_company != is_home:
+            link.is_home_company = is_home
+            link.save(update_fields=["is_home_company"])
+    # Company-scoped grants for companies no longer assigned are removed.
+    AgentServiceAccess.objects.filter(agent=agent, company__isnull=False).exclude(
+        company__in=companies
+    ).delete()
+    workflows = list(form.cleaned_data.get("workflows") or [])
+    can_alter = {w.pk for w in (form.cleaned_data.get("can_alter_workflows") or [])}
+    AgentWorkflow.objects.filter(agent=agent).exclude(workflow__in=workflows).delete()
+    for workflow in workflows:
+        link, _ = AgentWorkflow.objects.get_or_create(agent=agent, workflow=workflow)
+        allowed = workflow.pk in can_alter
+        if link.can_alter != allowed:
+            link.can_alter = allowed
+            link.save(update_fields=["can_alter"])
+
+
+def _agent_form_page(request, form, agent=None):
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": agent.name if agent else "Add agent",
+            "lede": "Saving creates a new Operating Bible version for this agent.",
+            "submit_label": "Save agent" if agent else "Create agent",
+            "back_url": "agents",
+            "back_label": "Back to agents",
+            "nav_section": "agents",
+            "no_rollouts": not Rollout.objects.exists(),
+        },
+    )
+
+
+@login_required
+def agents_create(request):
+    _require_admin(request)
+    form = AgentForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            agent = form.save()  # also creates the agent's Django user in the "agent" role
+            _apply_assignments(agent, form)
+            seed_implementation_plan(agent)
+            _, versions = record_admin_change(
+                request.user,
+                [_change("agent", agent, "create", _field_changes(form))],
+                [agent],
+            )
+        _versioned_message(request, f"Agent {agent.name}", versions)
+        messages.info(request, f"Django user {agent.user.get_username()} was created in the agent role.")
+        return redirect("agents_detail", pk=agent.pk)
+    return _agent_form_page(request, form)
+
+
+@login_required
+def agents_edit(request, pk):
+    _require_admin(request)
+    agent = get_object_or_404(Agent, pk=pk)
+    form = AgentForm(request.POST or None, instance=agent)
+    if request.method == "POST" and form.is_valid():
+        if not form.has_changed():
+            messages.info(request, "No changes to save.")
+            return redirect("agents_detail", pk=agent.pk)
+        with transaction.atomic():
+            fields = _field_changes(form)
+            agent = form.save()
+            _apply_assignments(agent, form)
+            _, versions = record_admin_change(
+                request.user, [_change("agent", agent, "update", fields)], [agent]
+            )
+        _versioned_message(request, f"Agent {agent.name}", versions)
+        return redirect("agents_detail", pk=agent.pk)
+    return _agent_form_page(request, form, agent)
+
+
+
+@login_required
+@require_POST
+def agents_onboard(request, pk):
+    """Start the agent type's initial inception set. Administrators only; not run automatically on add."""
+    _require_admin(request)
+    agent = get_object_or_404(
+        Agent.objects.select_related("rollout", "current_operating_bible_version", "agent_type"),
+        pk=pk,
+    )
+    next_url = _safe_next(request, reverse("agents_detail", args=[agent.pk]))
+    if not agent.agent_type_id:
+        messages.error(request, f"{agent.name} has no agent type, so onboarding was not started.")
+        return redirect(next_url)
+    workflows = type_inception_workflows(agent.agent_type)
+    if not workflows:
+        messages.error(
+            request,
+            f"{agent.agent_type.name} has no initial inception workflow set, so onboarding was not started.",
+        )
+        return redirect(next_url)
+    seed_implementation_plan(agent)
+    agent.refresh_from_db()
+    version = agent.current_operating_bible_version
+    missing = version is None or any(version.workflow_entry(workflow.pk) is None for workflow in workflows)
+    current_plan = ((version.document or {}).get("implementation_plan") or {}).get("instructions") if version else None
+    if missing or current_plan != agent.implementation_plan:
+        record_admin_change(
+            request.user,
+            [_change("agent_type", agent.agent_type, "onboard", agent_id=str(agent.pk))],
+            [agent],
+        )
+        agent.refresh_from_db()
+    _, runs = trigger_inception(agent)
+    if not runs:
+        messages.error(
+            request,
+            f"{agent.agent_type.name} has no initial inception workflow set, so onboarding was not started.",
+        )
+    else:
+        names = ", ".join(run.workflow.name for run in runs)
+        messages.success(
+            request,
+            f"Onboarded {agent.name}. Inception triggered from the {agent.agent_type.name} agent type: {names}.",
+        )
+    return redirect(next_url)
+
+
+@login_required
+def agents_detail(request, pk):
+    agent = get_object_or_404(
+        Agent.objects.select_related("rollout", "current_operating_bible_version", "agent_type"), pk=pk
+    )
+    access_form = None
+    if is_admin_user(request.user):
+        access_form = ServiceAccessForm(agent=agent)
+    versions = agent.bible_versions.select_related("admin_change", "admin_change__admin").order_by("-version")
+    return render(
+        request,
+        "console/agent_detail.html",
+        {
+            "agent": agent,
+            "company_links": agent.company_links.select_related("company").order_by(
+                "-is_home_company", "company__brand_name"
+            ),
+            "workflow_links": agent.workflow_links.select_related("workflow").prefetch_related(
+                "workflow__actions"
+            ).order_by("workflow__name"),
+            "credentials": agent.api_credentials.all(),
+            "grants": agent.service_access.select_related("service", "company"),
+            "versions": versions,
+            "runs": agent.workflow_runs.select_related(
+                "workflow", "operating_bible_version", "rollout_history"
+            )[:20],
+            "access_form": access_form,
+            "nav_section": "agents",
+        },
+    )
+
+
+def _template_ordered(document):
+    """JSONB does not keep key order; show top-level sections in template order."""
+    order = list(load_template().keys()) + [
+        "rollout", "agent_type", "implementation_plan", "webhook", "agent_api", "workflows",
+    ]
+    ordered = {key: document[key] for key in order if key in document}
+    ordered.update({k: v for k, v in document.items() if k not in ordered})
+    return ordered
+
+
+@login_required
+def agents_bible(request, pk, version):
+    agent = get_object_or_404(Agent, pk=pk)
+    bible = get_object_or_404(
+        agent.bible_versions.select_related("admin_change", "previous_version"), version=version
+    )
+    return render(
+        request,
+        "console/agent_bible.html",
+        {
+            "agent": agent,
+            "bible": bible,
+            "document_json": json.dumps(_template_ordered(bible.document), indent=2, ensure_ascii=False),
+            "changes_json": json.dumps(
+                bible.admin_change.changes if bible.admin_change else [], indent=2, ensure_ascii=False
+            ),
+            "is_current": agent.current_operating_bible_version_id == bible.pk,
+            "nav_section": "agents",
+        },
+    )
+
+
+@login_required
+def agents_access(request, pk, access_pk=None):
+    _require_admin(request)
+    agent = get_object_or_404(Agent, pk=pk)
+    grant = get_object_or_404(AgentServiceAccess, pk=access_pk, agent=agent) if access_pk else None
+    form = ServiceAccessForm(request.POST or None, instance=grant, agent=agent)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            grant = form.save()
+            _, versions = record_admin_change(
+                request.user,
+                [_change(
+                    "agent_service_access", grant, "update" if access_pk else "create",
+                    _field_changes(form), agent_id=str(agent.pk),
+                )],
+                [agent],
+            )
+        _versioned_message(request, f"Service access {grant.service.name}", versions)
+        return redirect("agents_detail", pk=agent.pk)
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": f"{agent.name} · service access",
+            "lede": "Credentials stay in the vault; store only a reference here.",
+            "submit_label": "Save access",
+            "back_url": "agents_detail",
+            "back_arg": agent.pk,
+            "back_label": "Back to agent",
+            "datalist_id": "service-names",
+            "datalist": form.service_names,
+            "nav_section": "agents",
+        },
+    )
+
+
+@login_required
+@require_POST
+def agents_access_delete(request, pk, access_pk):
+    _require_admin(request)
+    agent = get_object_or_404(Agent, pk=pk)
+    grant = get_object_or_404(AgentServiceAccess, pk=access_pk, agent=agent)
+    with transaction.atomic():
+        entry = _change("agent_service_access", grant, "delete", agent_id=str(agent.pk))
+        grant.delete()
+        _, versions = record_admin_change(request.user, [entry], [agent])
+    _versioned_message(request, "Service access removal", versions)
+    return redirect("agents_detail", pk=agent.pk)
+
+
+# ------------------------------------------------------------------- workflows
+
+@login_required
+def workflows_create(request):
+    _require_admin(request)
+    form = WorkflowForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            workflow = form.save()
+            record_admin_change(request.user, [_change("workflow", workflow, "create")], [])
+        messages.success(request, f"Workflow {workflow.name} has been created. Add its actions below.")
+        return redirect("workflows_detail", pk=workflow.pk)
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": "Add workflow",
+            "submit_label": "Create workflow",
+            "back_url": "agents",
+            "back_label": "Back to agents",
+            "nav_section": "agents",
+        },
+    )
+
+
+@login_required
+def workflows_detail(request, pk):
+    workflow = get_object_or_404(Workflow, pk=pk)
+    form = None
+    if is_admin_user(request.user):
+        form = WorkflowForm(request.POST or None, instance=workflow)
+    elif request.method == "POST":
+        raise PermissionDenied("Only administrators can change console configuration.")
+    if request.method == "POST" and form.is_valid():
+        if form.has_changed():
+            with transaction.atomic():
+                fields = _field_changes(form)
+                workflow = form.save()
+                _, versions = record_admin_change(
+                    request.user,
+                    [_change("workflow", workflow, "update", fields)],
+                    workflow.agents.all(),
+                )
+            _versioned_message(request, f"Workflow {workflow.name}", versions)
+        else:
+            messages.info(request, "No changes to save.")
+        return redirect("workflows_detail", pk=workflow.pk)
+    actions = workflow.actions.order_by("position").prefetch_related("connectors")
+    return render(
+        request,
+        "console/workflow_detail.html",
+        {
+            "workflow": workflow,
+            "form": form,
+            "actions": [
+                {
+                    "action": a,
+                    "judgment_json": json.dumps(a.judgment, indent=2, ensure_ascii=False),
+                    "mapping_json": json.dumps(a.connector_input_mapping, indent=2, ensure_ascii=False),
+                }
+                for a in actions
+            ],
+            "links": workflow.agent_links.select_related(
+                "agent", "agent__current_operating_bible_version"
+            ).order_by("agent__name"),
+            "nav_section": "agents",
+        },
+    )
+
+
+@login_required
+def workflow_action_edit(request, pk, action_pk=None):
+    _require_admin(request)
+    workflow = get_object_or_404(Workflow, pk=pk)
+    action = get_object_or_404(WorkflowAction, pk=action_pk, workflow=workflow) if action_pk else None
+    initial = {}
+    if action is None:
+        last = workflow.actions.order_by("-position").first()
+        initial = {"position": (last.position + 1) if last else 1, "judgment": {}}
+    form = WorkflowActionForm(request.POST or None, instance=action, workflow=workflow, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        if action is not None and not form.has_changed():
+            messages.info(request, "No changes to save.")
+            return redirect("workflows_detail", pk=workflow.pk)
+        with transaction.atomic():
+            fields = _field_changes(form)
+            saved = form.save()
+            _, versions = record_admin_change(
+                request.user,
+                [_change(
+                    "workflow_action", saved, "update" if action else "create", fields,
+                    workflow_id=str(workflow.pk),
+                )],
+                workflow.agents.all(),
+            )
+        _versioned_message(request, f"Action {saved.name}", versions)
+        return redirect("workflows_detail", pk=workflow.pk)
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": f"{workflow.name} · {'edit action' if action else 'add action'}",
+            "lede": "Saving creates a new Operating Bible version for every agent assigned to this workflow.",
+            "submit_label": "Save action",
+            "back_url": "workflows_detail",
+            "back_arg": workflow.pk,
+            "back_label": "Back to workflow",
+            "nav_section": "agents",
+        },
+    )
+
+
+@login_required
+@require_POST
+def workflow_action_delete(request, pk, action_pk):
+    _require_admin(request)
+    workflow = get_object_or_404(Workflow, pk=pk)
+    action = get_object_or_404(WorkflowAction, pk=action_pk, workflow=workflow)
+    if action.runs.exists():
+        messages.error(request, "This action has run history, so it cannot be deleted.")
+        return redirect("workflows_detail", pk=workflow.pk)
+    with transaction.atomic():
+        entry = _change("workflow_action", action, "delete", workflow_id=str(workflow.pk))
+        action.delete()
+        _, versions = record_admin_change(request.user, [entry], workflow.agents.all())
+    _versioned_message(request, "Action removal", versions)
+    return redirect("workflows_detail", pk=workflow.pk)
+
+
+# ------------------------------------------------------------------- companies
+
+@login_required
+def companies_list(request):
+    companies = Company.objects.annotate(agent_count=Count("agent_links", distinct=True))
+    return render(
+        request,
+        "console/companies_list.html",
+        {"companies": companies, "nav_section": "companies"},
+    )
+
+
+@login_required
+def companies_create(request):
+    _require_admin(request)
+    form = CompanyForm(request.POST or None, initial={"settings": {}})
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            company = form.save()
+            record_admin_change(request.user, [_change("company", company, "create")], [])
+        messages.success(request, f"Company {company.brand_name} has been created.")
+        return redirect("companies_detail", pk=company.pk)
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": "Add company",
+            "submit_label": "Create company",
+            "back_url": "companies",
+            "back_label": "Back to companies",
+            "nav_section": "companies",
+        },
+    )
+
+
+@login_required
+def companies_detail(request, pk):
+    company = get_object_or_404(Company, pk=pk)
+    form = None
+    if is_admin_user(request.user):
+        form = CompanyForm(request.POST or None, instance=company)
+    elif request.method == "POST":
+        raise PermissionDenied("Only administrators can change console configuration.")
+    if request.method == "POST" and form.is_valid():
+        if form.has_changed():
+            with transaction.atomic():
+                fields = _field_changes(form)
+                company = form.save()
+                _, versions = record_admin_change(
+                    request.user,
+                    [_change("company", company, "update", fields)],
+                    company.agents.all(),
+                )
+            _versioned_message(request, f"Company {company.brand_name}", versions)
+        else:
+            messages.info(request, "No changes to save.")
+        return redirect("companies_detail", pk=company.pk)
+    return render(
+        request,
+        "console/company_detail.html",
+        {
+            "company": company,
+            "form": form,
+            "links": company.agent_links.select_related(
+                "agent", "agent__rollout", "agent__current_operating_bible_version"
+            ).order_by("agent__name"),
+            "settings_json": json.dumps(company.settings, indent=2, ensure_ascii=False),
+            "nav_section": "companies",
+        },
+    )
+
+
+# ------------------------------------------------------------------ connectors
+
+@login_required
+def connectors_edit(request, pk=None):
+    """Create or edit a connector. Edits publish for every agent on an action using it."""
+    _require_admin(request)
+    connector = get_object_or_404(Connector, pk=pk) if pk else None
+    form = ConnectorForm(request.POST or None, instance=connector)
+    if request.method == "POST" and form.is_valid():
+        if connector is not None and not form.has_changed():
+            messages.info(request, "No changes to save.")
+            return redirect("agents")
+        with transaction.atomic():
+            before = agents_for_connector(connector) if connector is not None else []
+            fields = _field_changes(form)
+            saved = form.save()
+            affected = {a.pk: a for a in before + agents_for_connector(saved)}
+            _, versions = record_admin_change(
+                request.user,
+                [_change("connector", saved, "update" if connector else "create", fields)],
+                list(affected.values()),
+            )
+        _versioned_message(request, f"Connector {saved.name}", versions)
+        return redirect("agents")
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": connector.name if connector else "Add connector",
+            "lede": (
+                "A connector is one of our tools, such as OCR or a video flow. Saving publishes a new "
+                "Operating Bible for every agent assigned to an action that uses it."
+            ),
+            "submit_label": "Save connector",
+            "back_url": "agents",
+            "back_label": "Back to agents",
+            "nav_section": "agents",
+        },
+    )
+
+
+# ----------------------------------------------------------- API credentials
+
+@login_required
+def agents_credential_create(request, pk):
+    """Issue a bot API token. The token is shown once and never stored in plain text."""
+    _require_admin(request)
+    agent = get_object_or_404(Agent, pk=pk)
+    if request.method == "POST":
+        label = (request.POST.get("label") or "").strip() or "Bot token"
+        with transaction.atomic():
+            credential, token = issue_credential(agent, label)
+            record_admin_change(
+                request.user,
+                [_change("agent_api_credential", credential, "create", agent_id=str(agent.pk))],
+                [],
+            )
+        response = render(
+            request,
+            "console/credential_issued.html",
+            {"agent": agent, "credential": credential, "token": token, "nav_section": "agents"},
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+    return render(
+        request,
+        "console/credential_form.html",
+        {"agent": agent, "nav_section": "agents"},
+    )
+
+
+@login_required
+@require_POST
+def agents_credential_revoke(request, pk, credential_pk):
+    _require_admin(request)
+    agent = get_object_or_404(Agent, pk=pk)
+    credential = get_object_or_404(AgentApiCredential, pk=credential_pk, agent=agent)
+    with transaction.atomic():
+        revoke_credential(credential)
+        record_admin_change(
+            request.user,
+            [_change("agent_api_credential", credential, "revoke", agent_id=str(agent.pk))],
+            [],
+        )
+    messages.success(request, f"Token {credential.token_id} has been revoked.")
+    return redirect("agents_detail", pk=agent.pk)
+
+
+# ----------------------------------------------------------------- agent types
+
+@login_required
+def agent_types_edit(request, pk=None):
+    """Create or edit an agent type and its initial inception set."""
+    _require_admin(request)
+    agent_type = get_object_or_404(AgentType, pk=pk) if pk else None
+    form = AgentTypeForm(request.POST or None, instance=agent_type)
+    if request.method == "POST" and form.is_valid():
+        if agent_type is not None and not form.has_changed():
+            messages.info(request, "No changes to save.")
+            return redirect("agents")
+        with transaction.atomic():
+            before = agents_for_agent_type(agent_type) if agent_type is not None else []
+            fields = _field_changes(form)
+            saved = form.save()
+            affected = {a.pk: a for a in before + agents_for_agent_type(saved)}
+            _, versions = record_admin_change(
+                request.user,
+                [_change("agent_type", saved, "update" if agent_type else "create", fields)],
+                list(affected.values()),
+            )
+        _versioned_message(request, f"Agent type {saved.name}", versions)
+        return redirect("agents")
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": agent_type.name if agent_type else "Add agent type",
+            "lede": (
+                "An agent type has a name and a description, and holds the initial inception "
+                "workflow set. Onboard for an agent of this type triggers that set. Saving "
+                "publishes a new Operating Bible for every agent of this type."
+            ),
+            "submit_label": "Save agent type",
+            "back_url": "agents",
+            "back_label": "Back to agents",
+            "nav_section": "agents",
+        },
+    )

@@ -1,0 +1,7 @@
+{% if is_admin %}
+  <form class="inline-form" method="post" action="{% url 'agents_onboard' agent.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <button class="{{ button_class|default:'btn small gold' }}" type="submit">Onboard</button>
+  </form>
+{% endif %}

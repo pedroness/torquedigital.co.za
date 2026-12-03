@@ -1,6 +1,7 @@
 from django.contrib.auth.models import Group
 
 ADMIN_GROUP_NAME = "Admin"
+ROLLOUT_GROUP_NAME = "rollout"
 
 
 def is_admin_user(user):
@@ -26,4 +27,37 @@ def set_administrator(user, make_admin):
     user.is_staff = False
     user.is_superuser = False
     user.save(update_fields=["is_staff", "is_superuser"])
+    user.groups.remove(group)
+
+
+def is_rollout_user(user):
+    if not getattr(user, "is_authenticated", False) and not getattr(user, "pk", None):
+        return False
+    return user.groups.filter(name=ROLLOUT_GROUP_NAME).exists()
+
+
+def set_rollout(user, make_rollout):
+    """Grant or remove the rollout role. Only rollout users are listed under Clients."""
+    group, _ = Group.objects.get_or_create(name=ROLLOUT_GROUP_NAME)
+    if make_rollout:
+        user.groups.add(group)
+        return
+    user.groups.remove(group)
+
+
+AGENT_GROUP_NAME = "agent"
+
+
+def is_agent_user(user):
+    """Django role for agent accounts. Separate from Agent.role (the job role)."""
+    if not getattr(user, "pk", None):
+        return False
+    return user.groups.filter(name=AGENT_GROUP_NAME).exists()
+
+
+def set_agent_role(user, make_agent=True):
+    group, _ = Group.objects.get_or_create(name=AGENT_GROUP_NAME)
+    if make_agent:
+        user.groups.add(group)
+        return
     user.groups.remove(group)
