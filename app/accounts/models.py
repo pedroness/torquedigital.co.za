@@ -129,11 +129,11 @@ class AgentWebhook(models.Model):
     last_result = models.CharField(max_length=200, blank=True)
 
     class Meta:
-        verbose_name = "Agent webhook"
-        verbose_name_plural = "Agent webhook"
+        verbose_name = "Enquiry Form Agent Webhook"
+        verbose_name_plural = "Enquiry Form Agent Webhook"
 
     def __str__(self):
-        return f"Agent webhook ({self.url or 'not set'})"
+        return f"Enquiry Form Agent Webhook ({self.url or 'not set'})"
 
     def save(self, *args, **kwargs):
         self.pk = 1
