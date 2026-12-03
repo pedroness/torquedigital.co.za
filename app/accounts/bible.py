@@ -29,6 +29,7 @@ from .models import (
     Agent,
     AgentCompany,
     AgentServiceAccess,
+    AgentTypeServiceAccess,
     AgentWorkflow,
     OperatingBibleVersion,
     Workflow,
@@ -36,6 +37,7 @@ from .models import (
 
 TEMPLATE_PATH = Path(__file__).resolve().parent / "operating_bible_template.json"
 CONSOLE_SOURCE = "admin_console"
+TYPE_SOURCE = "agent_type"
 STORED_IN_VAULT = "Stored in vault"
 
 
@@ -102,6 +104,20 @@ def _service_entries(agent):
         .select_related("service", "company")
         .order_by("service__name", "company__brand_name")
     )
+    if agent.agent_type_id:
+        for base in AgentTypeServiceAccess.objects.filter(agent_type_id=agent.agent_type_id).select_related(
+            "service", "agent_type"
+        ).order_by("service__name"):
+            entries.append({
+                "source": TYPE_SOURCE,
+                "agent_type": base.agent_type.name,
+                "agent_type_service_access_id": str(base.pk),
+                "service": base.service.name,
+                "description": f"Base permission from the {base.agent_type.name} agent type",
+                "applies_to": "every assigned company in companies[] (shared scope)",
+                "allowed_operations": list(base.allowed_operations or []),
+                "credentials": "None on the agent type; credentials come from the agent's own service access.",
+            })
     for grant in grants:
         credentials = "Stored in vault"
         if grant.credential_ref:
@@ -126,7 +142,7 @@ def _connector_entries(action):
     if not action.connector_enabled:
         return []
     return [
-        {"id": str(c.pk), "name": c.name, "credentials": STORED_IN_VAULT}
+        {"id": str(c.pk), "name": c.name}
         for c in action.connectors.order_by("name")
     ]
 
@@ -223,6 +239,14 @@ def agent_type_entry(agent_type):
         "id": str(agent_type.pk),
         "name": agent_type.name,
         "description": agent_type.description,
+        "service_permissions": [
+            {
+                "service": base.service.name,
+                "allowed_operations": list(base.allowed_operations or []),
+                "source": TYPE_SOURCE,
+            }
+            for base in agent_type.service_permissions.select_related("service").order_by("service__name")
+        ],
         "inception_workflows": [
             {
                 "id": str(workflow.pk),
@@ -311,6 +335,9 @@ def build_document(agent, previous_document, version_number, change_summary, tod
             "POST /api/agent/workflows/<workflow_id>/trigger/ - only for workflows where can_alter is true"
         ),
         "connector_webhook": "POST /api/agent/connectors/<connector_id>/trigger/",
+        "email_blank_slate": (
+            "POST /api/agent/connectors/email-blank-slate/ - IMAP account comes from the agent's own service access"
+        ),
         "action_dispatch": "POST /api/agent/runs/<run_id>/actions/<action_id>/",
     }
 
@@ -329,7 +356,7 @@ def build_document(agent, previous_document, version_number, change_summary, tod
 
     services = [
         s for s in doc.get("services_allowed_to_admin", [])
-        if not (isinstance(s, dict) and s.get("source") == CONSOLE_SOURCE)
+        if not (isinstance(s, dict) and s.get("source") in (CONSOLE_SOURCE, TYPE_SOURCE))
     ]
     doc["services_allowed_to_admin"] = services + _service_entries(agent)
 

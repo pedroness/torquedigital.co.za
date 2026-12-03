@@ -19,4 +19,46 @@
       <a class="btn quiet" href="{% url 'clients_list' %}">Back to clients</a>
     </form>
   </div>
+
+  <div class="panel">
+    <h2>Linked companies</h2>
+    <p class="lede">A client can be linked to several companies and be an owner of any of them. A company can have more than one owner.</p>
+    {% if links %}
+      <form method="post" action="{% url 'clients_company_owners' profile.pk %}">
+        {% csrf_token %}
+        <table class="list">
+          <thead><tr><th>Company</th><th>Owner</th><th></th></tr></thead>
+          <tbody>
+            {% for link in links %}
+              <tr>
+                <td><a href="{% url 'companies_detail' link.company_id %}">{{ link.company.brand_name }}</a></td>
+                <td><input type="checkbox" name="owner" value="{{ link.pk }}" id="owner-{{ link.pk }}"{% if link.is_owner %} checked{% endif %} aria-label="Owner of {{ link.company.brand_name }}"></td>
+                <td><button class="btn quiet" type="submit" form="remove-{{ link.pk }}">Remove</button></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <button class="btn gold" type="submit">Save owners</button>
+      </form>
+      {% for link in links %}
+        <form id="remove-{{ link.pk }}" method="post" action="{% url 'clients_company_remove' profile.pk link.pk %}">{% csrf_token %}</form>
+      {% endfor %}
+    {% else %}
+      <p class="empty">Not linked to any company yet.</p>
+    {% endif %}
+    <h3>Link to a company</h3>
+    <form method="post" action="{% url 'clients_company_add' profile.pk %}">
+      {% csrf_token %}
+      {{ add_form.non_field_errors }}
+      <div class="form-row">
+        <label for="{{ add_form.company.id_for_label }}">Company</label>
+        {{ add_form.company }}
+        {{ add_form.company.errors }}
+      </div>
+      <div class="form-row">
+        <label for="{{ add_form.is_owner.id_for_label }}">{{ add_form.is_owner }} Owner of this company</label>
+      </div>
+      <button class="btn gold" type="submit">Link company</button>
+    </form>
+  </div>
 {% endblock %}

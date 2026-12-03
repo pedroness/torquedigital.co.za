@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Enquiries · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}
+<style>
+  .enquiry-logo { max-height: 48px; max-width: 160px; vertical-align: middle; margin-right: 10px; background: #fff; border-radius: 6px; }
+</style>
+{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>Enquiries</h1>
+    <p class="note">Submissions from the enquiry form. Roll out creates the company from the enquiry, copies its details onto empty company fields, and starts a rollout with that company as its home company.</p>
+  </div>
+  {% if rows %}
+    {% for row in rows %}
+      {% with enquiry=row.enquiry %}
+        <section class="console-section" id="enquiry-{{ enquiry.pk }}">
+          <h2>
+            {% if enquiry.logo %}<img class="enquiry-logo" src="{{ enquiry.logo.url }}" alt="{{ enquiry.company }} logo">{% endif %}
+            {{ enquiry.company }}
+            <span class="meta">· {{ enquiry.created_at|date:"j M Y, H:i" }}</span>
+            {% if enquiry.rollout_id %}<span class="badge ok">Rolled out</span>{% endif %}
+          </h2>
+          <div class="detail-grid">
+            {% for field in row.fields %}
+              <div class="item">
+                <div class="k">{{ field.label }} → {{ field.target }}</div>
+                <div class="v">
+                  {% if field.value == "" or field.value == None %}—
+                  {% elif field.kind == "url" %}<a href="{{ field.value }}" target="_blank" rel="noopener noreferrer nofollow">{{ field.value|truncatechars:80 }}</a>
+                  {% else %}{{ field.value|linebreaksbr }}{% endif %}
+                  {% if field.note %}<div class="meta">{{ field.note }}</div>{% endif %}
+                </div>
+              </div>
+            {% endfor %}
+            <div class="item">
+              <div class="k">Logo → Company logo</div>
+              <div class="v">
+                {% if enquiry.logo %}<img class="enquiry-logo" src="{{ enquiry.logo.url }}" alt="">
+                  {% if enquiry.logo_source_url %}<div class="meta">From <a href="{{ enquiry.logo_source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ enquiry.logo_source_url|truncatechars:60 }}</a></div>{% endif %}
+                {% else %}—{% endif %}
+              </div>
+            </div>
+            <div class="item">
+              <div class="k">Lookup</div>
+              <div class="v">
+                {% if enquiry.lookup_status %}<span class="badge {% if enquiry.lookup_status == 'done' %}ok{% elif enquiry.lookup_status == 'failed' %}bad{% else %}warn{% endif %}">{{ enquiry.get_lookup_status_display }}</span>{% else %}Not run{% endif %}
+                {% if enquiry.looked_up_at %}<span class="meta">{{ enquiry.looked_up_at|date:"j M Y, H:i" }}</span>{% endif %}
+                {% if enquiry.lookup_note %}<div class="meta">{{ enquiry.lookup_note }}</div>{% endif %}
+              </div>
+            </div>
+          </div>
+          {% if enquiry.website or enquiry.google_maps_url %}
+            <form class="inline-form" method="post" action="{% url 'enquiries_lookup' enquiry.pk %}">
+              {% csrf_token %}
+              <button class="btn small" type="submit">Look up again</button>
+            </form>
+          {% endif %}
+          {% if enquiry.rollout_id %}
+            <p class="meta">
+              Rolled out {{ enquiry.rolled_out_at|date:"j M Y, H:i" }} as
+              <a href="{% url 'rollouts_detail' enquiry.rollout_id %}">{{ enquiry.rollout.name }}</a>
+              {% if enquiry.rollout.home_company %} · home company
+                <a href="{% url 'companies_detail' enquiry.rollout.home_company_id %}">{{ enquiry.rollout.home_company.brand_name }}</a>{% endif %}
+            </p>
+          {% else %}
+            <form class="inline-form" method="post" action="{% url 'enquiries_roll_out' enquiry.pk %}">
+              {% csrf_token %}
+              <button class="btn small gold" type="submit">Roll out</button>
+            </form>
+          {% endif %}
+        </section>
+      {% endwith %}
+    {% endfor %}
+  {% else %}
+    <p class="empty">No enquiries yet.</p>
+  {% endif %}
+{% endblock %}

@@ -20,6 +20,7 @@
       <a class="pill{% if nav_section == 'agents' %} active{% endif %}" href="{% url 'agents' %}">Agents</a>
       <a class="pill{% if nav_section == 'companies' %} active{% endif %}" href="{% url 'companies' %}">Companies</a>
       {% if is_admin %}
+        <a class="pill{% if nav_section == 'enquiries' %} active{% endif %}" href="{% url 'enquiries' %}">Enquiries</a>
         <a class="pill{% if nav_section == 'clients' %} active{% endif %}" href="{% url 'clients_list' %}">Clients</a>
         <a class="pill{% if nav_section == 'users' %} active{% endif %}" href="{% url 'users_list' %}">Users</a>
       {% endif %}

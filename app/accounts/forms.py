@@ -1,10 +1,15 @@
+from urllib.parse import urlsplit
+
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 
 from .captcha import CAPTCHA_ERROR, captcha_field, check_captcha
-from .models import ClientProfile, ProjectApplication
+from .enquiry_lookup import is_google_host, is_google_maps_url, normalise_url
+from .models import ClientProfile, Company, ProjectApplication
 from .permissions import is_admin_user, is_rollout_user, set_administrator, set_rollout
 
 
@@ -67,7 +72,21 @@ class CaptchaPasswordResetForm(CaptchaFormMixin, PasswordResetForm):
 class ClientProfileForm(forms.ModelForm):
     class Meta:
         model = ClientProfile
-        fields = ("name", "company", "phone")
+        fields = ("name", "company", "phone", "address", "google_maps_url")
+        widgets = {"address": forms.Textarea(attrs={"rows": 3})}
+
+
+class ClientCompanyAddForm(forms.Form):
+    """Admin: link a client to one more company, optionally as an owner."""
+
+    company = forms.ModelChoiceField(queryset=Company.objects.none(), empty_label="Choose a company")
+    is_owner = forms.BooleanField(required=False, label="Owner")
+
+    def __init__(self, *args, client, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["company"].queryset = Company.objects.exclude(client_links__client=client).order_by(
+            "brand_name"
+        )
 
 
 class ProjectApplicationForm(CaptchaFormMixin, forms.ModelForm):
@@ -76,6 +95,13 @@ class ProjectApplicationForm(CaptchaFormMixin, forms.ModelForm):
         widget=forms.CheckboxSelectMultiple,
         required=True,
         label="Modules of interest",
+    )
+    company_link = forms.CharField(
+        max_length=2048,
+        required=True,
+        label="Company website or Google share link",
+        help_text="Your website (e.g. yourcompany.co.za) or your Google Maps share link.",
+        widget=forms.TextInput(attrs={"inputmode": "url", "autocomplete": "url"}),
     )
 
     class Meta:
@@ -107,6 +133,41 @@ class ProjectApplicationForm(CaptchaFormMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name in ("number_of_employees", "company_turnover", "type_of_work"):
             self.fields[name].required = True
+
+    def clean_company_link(self):
+        value = normalise_url(self.cleaned_data.get("company_link"))
+        error = forms.ValidationError(
+            "Enter your company website (e.g. yourcompany.co.za) or a Google Maps share link.",
+            code="invalid",
+        )
+        try:
+            URLValidator(schemes=["http", "https"])(value)
+        except ValidationError:
+            raise error
+        parts = urlsplit(value)
+        host = (parts.hostname or "").lower().rstrip(".")
+        if is_google_maps_url(value):
+            return value
+        if is_google_host(host) or host in ("goo.gl",) or host.endswith(".goo.gl"):
+            raise error  # a Google link that is not a Maps place/share link
+        if "." not in host or len(value) > 500:
+            raise error
+        return value
+
+    def save(self, commit=True):
+        application = super().save(commit=False)
+        link = self.cleaned_data["company_link"]
+        if is_google_maps_url(link):
+            application.google_maps_url = link
+            application.google_maps_source = "submitted"
+            application.website = ""
+        else:
+            application.website = link
+            application.google_maps_url = ""
+        application.lookup_status = "pending"
+        if commit:
+            application.save()
+        return application
 
 
 class AdminUserCreateForm(UserCreationForm):

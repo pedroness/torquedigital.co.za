@@ -5,6 +5,10 @@
   <div class="board-heading">
     <h1>{{ rollout.name }}</h1>
     <p class="note">Rollout · {{ rollout.date|date:"j M Y" }} · <a href="{% url 'rollouts' %}">All rollouts</a></p>
+    <p class="note">Home company:
+      {% if rollout.home_company %}<a href="{% url 'companies_detail' rollout.home_company_id %}">{{ rollout.home_company.brand_name }}</a>{% else %}none{% endif %}
+      {% for enquiry in rollout.enquiries.all %} · From enquiry by {{ enquiry.name }} ({{ enquiry.created_at|date:"j M Y" }}){% endfor %}
+    </p>
   </div>
 
   <section class="console-section">

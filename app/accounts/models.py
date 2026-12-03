@@ -11,6 +11,12 @@ class ClientProfile(models.Model):
     name = models.CharField(max_length=200, blank=True)
     company = models.CharField(max_length=200, blank=True)
     phone = models.CharField(max_length=50, blank=True)
+    address = models.TextField(blank=True)
+    google_maps_url = models.URLField("Google share link", max_length=2048, blank=True)
+    # Companies this client is linked to; see ClientCompany for the owner flag.
+    companies = models.ManyToManyField(
+        "Company", through="ClientCompany", related_name="clients", blank=True
+    )
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -63,6 +69,42 @@ class ProjectApplication(models.Model):
     modules = models.JSONField(default=list)
     what_to_automate = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
+    # The public form asks for one "Company website or Google share link".
+    # A Google Maps link is stored in google_maps_url, anything else in website.
+    website = models.URLField(max_length=500, blank=True)
+    google_maps_url = models.URLField("Google share link", max_length=2048, blank=True)
+    MAPS_SOURCE_CHOICES = [
+        ("submitted", "Submitted on the form"),
+        ("website", "Found on the website"),
+    ]
+    google_maps_source = models.CharField(max_length=16, blank=True, choices=MAPS_SOURCE_CHOICES)
+    # Lookup results (accounts/enquiry_lookup.py). Filled after the enquiry is saved.
+    logo = models.FileField(upload_to="enquiry_logos/", blank=True)
+    logo_source_url = models.URLField(max_length=2048, blank=True)
+    registration_number = models.CharField(max_length=100, blank=True)
+    address = models.TextField(blank=True)
+    location = models.CharField(max_length=255, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    LOOKUP_STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("done", "Done"),
+        ("partial", "Partial"),
+        ("failed", "Failed"),
+    ]
+    lookup_status = models.CharField(max_length=16, blank=True, choices=LOOKUP_STATUS_CHOICES)
+    lookup_note = models.TextField(blank=True)
+    looked_up_at = models.DateTimeField(null=True, blank=True)
+    # Set when an administrator presses "Roll out" on the Enquiries tab. A set
+    # rollout means the enquiry has been rolled out; it is never rolled out twice.
+    rollout = models.ForeignKey(
+        "Rollout",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="enquiries",
+    )
+    rolled_out_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -176,6 +218,15 @@ class ConsoleRecord(models.Model):
 class Rollout(ConsoleRecord):
     name = models.CharField(max_length=200)
     date = models.DateField()
+    # The rollout's own home company. Agents also carry AgentCompany.is_home_company;
+    # this one exists so a rollout can have a home company before it has any agents.
+    home_company = models.ForeignKey(
+        "Company",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="home_rollouts",
+    )
 
     class Meta:
         ordering = ["-date", "name"]
@@ -206,6 +257,26 @@ class Company(ConsoleRecord):
     legal_name = models.CharField(max_length=255)
     brand_name = models.CharField(max_length=255)
     settings = models.JSONField(default=dict, blank=True)
+    # Contact and profile details. Filled from an enquiry when it is rolled out.
+    contact_name = models.CharField(max_length=200, blank=True)
+    contact_email = models.EmailField(blank=True)
+    company_size = models.CharField(
+        max_length=16, blank=True, choices=ProjectApplication.COMPANY_SIZE_CHOICES
+    )
+    number_of_employees = models.PositiveIntegerField(null=True, blank=True)
+    company_turnover = models.CharField(max_length=100, blank=True)
+    type_of_work = models.TextField(blank=True)
+    modules = models.JSONField(default=list, blank=True)
+    what_to_automate = models.TextField(blank=True)
+    website = models.URLField(max_length=500, blank=True)
+    google_maps_url = models.URLField("Google share link", max_length=2048, blank=True)
+    logo = models.FileField(upload_to="company_logos/", blank=True)
+    logo_source_url = models.URLField(max_length=2048, blank=True)
+    registration_number = models.CharField(max_length=100, blank=True)
+    address = models.TextField(blank=True)
+    location = models.CharField(max_length=255, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 
     class Meta:
         ordering = ["brand_name"]
@@ -213,6 +284,25 @@ class Company(ConsoleRecord):
 
     def __str__(self):
         return self.brand_name or self.legal_name
+
+
+class ClientCompany(models.Model):
+    """Links a client to a company. A client can be linked to many companies and
+    be an owner of any of them; a company can have several owners."""
+
+    client = models.ForeignKey(ClientProfile, on_delete=models.CASCADE, related_name="company_links")
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="client_links")
+    is_owner = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "client company link"
+        constraints = [
+            models.UniqueConstraint(fields=["client", "company"], name="uq_client_company"),
+        ]
+
+    def __str__(self):
+        owner = " (owner)" if self.is_owner else ""
+        return f"{self.client} → {self.company}{owner}"
 
 
 class Service(ConsoleRecord):
@@ -311,20 +401,38 @@ class AgentTypeInceptionWorkflow(models.Model):
         super().save(*args, **kwargs)
 
 
+class AgentTypeServiceAccess(ConsoleRecord):
+    """Base service permissions every agent of a type has, read live at authorization time.
+
+    Added to the agent's own AgentServiceAccess rows (never copied into them).
+    Holds no credential: credential references stay on the agent's own grants.
+    """
+
+    agent_type = models.ForeignKey(AgentType, on_delete=models.CASCADE, related_name="service_permissions")
+    service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="type_grants")
+    allowed_operations = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["service__name"]
+        verbose_name = "agent type service permission"
+        constraints = [
+            models.UniqueConstraint(fields=["agent_type", "service"], name="uq_agent_type_service"),
+        ]
+
+    def __str__(self):
+        return f"{self.agent_type} · {self.service}"
+
+
 class Connector(ConsoleRecord):
     """A proprietary tool we enable (e.g. OCR or a video flow). No revisions.
 
-    credential_ref is a vault reference only; the runner resolves it
-    server-side. A connector can also be triggered by an agent through a
-    webhook (see accounts/agent_api.py).
+    A connector has no credential of its own. A bot authenticates with its
+    generic API key (AgentApiCredential); service logins a connector needs come
+    from the calling agent's AgentServiceAccess.credential_ref. A connector can
+    also be triggered by an agent through a webhook (see accounts/agent_api.py).
     """
 
     name = models.CharField(max_length=200, unique=True)
-    credential_ref = models.CharField(
-        max_length=255,
-        blank=True,
-        help_text="Vault reference only (e.g. vault://connectors/ocr). Never the secret value.",
-    )
 
     class Meta:
         ordering = ["name"]

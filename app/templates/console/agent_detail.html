@@ -49,19 +49,39 @@
     {% else %}<p class="empty">No companies assigned.</p>{% endif %}
   </section>
 
-  <section class="console-section">
-    <h2>Service access</h2>
-    <p class="meta">Credentials stay in the vault; only references are stored.</p>
+  <section class="console-section" id="service-permissions">
+    <h2>Service permissions</h2>
+    <p class="meta">Effective permissions are the agent type's base set plus this agent's own service access. Credentials stay in the vault; only references are stored, and only on the agent's own service access.</p>
+
+    <h3>From the agent type{% if agent.agent_type %}: {% if is_admin %}<a href="{% url 'agent_types_edit' agent.agent_type_id %}">{{ agent.agent_type.name }}</a>{% else %}{{ agent.agent_type.name }}{% endif %}{% endif %}</h3>
+    {% if type_permissions %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Service</th><th>Allowed operations</th><th>Source</th></tr></thead>
+        <tbody>
+          {% for base in type_permissions %}
+            <tr>
+              <td>{{ base.service.name }}</td>
+              <td>{{ base.allowed_operations|join:", "|default:"—" }}</td>
+              <td><span class="badge">Agent type</span> applies to every assigned company{% if is_admin %} · <a href="{% url 'agent_types_edit' agent.agent_type_id %}">edit on the type</a>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="empty">{% if agent.agent_type %}The agent type has no base service permissions.{% else %}No agent type.{% endif %}</p>{% endif %}
+
+    <h3>Service access (this agent's own)</h3>
+    <p class="meta">The Email Blank Slate connector reads the IMAP account from this agent's service access whose service name contains imap, email or mail{% if mail_grant_status == "ambiguous" %}. <strong>More than one matches, so the request must name one with service or service_access_id.</strong>{% elif mail_grant_status == "none" %}. <strong>None matches yet: add one (for example a service called "IMAP mailbox") with the credential reference.</strong>{% endif %}</p>
     {% if grants %}
       <div class="table-wrap"><table class="list">
-        <thead><tr><th>Service</th><th>Company</th><th>Allowed operations</th><th>Credential reference</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+        <thead><tr><th>Service</th><th>Company</th><th>Allowed operations</th><th>Credential reference</th><th>Source</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
         <tbody>
           {% for grant in grants %}
             <tr>
-              <td>{{ grant.service.name }}</td>
+              <td>{{ grant.service.name }}{% if grant.blank_slate_candidate %} <span class="badge gold">Email Blank Slate reads this{% if mail_grant_status == "ambiguous" %} (one of several){% endif %}</span>{% endif %}</td>
               <td>{% if grant.company %}{{ grant.company.brand_name }}{% else %}Shared (all assigned companies){% endif %}</td>
               <td>{{ grant.allowed_operations|join:", "|default:"—" }}</td>
               <td>{{ grant.credential_ref|default:"—" }}</td>
+              <td><span class="badge">Agent</span></td>
               {% if is_admin %}
                 <td>
                   <a class="btn small quiet" href="{% url 'agents_access_edit' agent.pk grant.pk %}">Edit</a>
@@ -72,7 +92,7 @@
           {% endfor %}
         </tbody>
       </table></div>
-    {% else %}<p class="empty">No service access granted.</p>{% endif %}
+    {% else %}<p class="empty">No service access granted to this agent.</p>{% endif %}
   </section>
 
   <section class="console-section">

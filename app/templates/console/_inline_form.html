@@ -3,7 +3,7 @@
     <h2>{{ form_heading }}</h2>
     {% if form_lede %}<p class="meta">{{ form_lede }}</p>{% endif %}
     <div class="panel">
-      <form method="post">
+      <form method="post"{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}>
         {% csrf_token %}
         {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
         {% for field in form %}

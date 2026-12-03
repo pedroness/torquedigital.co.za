@@ -385,6 +385,7 @@ class ProjectApplicationTests(TestCase):
             "name": "Alex Buyer",
             "email": "alex@example.com",
             "company": "Buyer Co",
+            "company_link": "buyer.example.com",
             "company_size": "11-50",
             "number_of_employees": "24",
             "company_turnover": "R8 million",

@@ -250,6 +250,11 @@
               {{ form.company.errors }}
             </div>
             <div class="form-row">
+              <label for="{{ form.company_link.id_for_label }}">{{ form.company_link.label }}</label>
+              {{ form.company_link }}
+              {{ form.company_link.errors }}
+            </div>
+            <div class="form-row">
               <label for="{{ form.company_size.id_for_label }}">{{ form.company_size.label }}</label>
               {{ form.company_size }}
               {{ form.company_size.errors }}

@@ -27,6 +27,7 @@ from .models import (
     Agent,
     AgentCompany,
     AgentServiceAccess,
+    AgentTypeServiceAccess,
     AgentWorkflow,
     Connector,
     RolloutHistory,
@@ -183,9 +184,15 @@ def check_authorization(agent, run, entry):
         if run.company_id:
             grants = grants.filter(Q(company_id=run.company_id) | Q(company__isnull=True))
         operation = requires.get("operation")
+        # Effective permissions = the agent type's base set (read live) + the agent's own grants.
+        base = AgentTypeServiceAccess.objects.none()
+        if agent.agent_type_id:
+            base = AgentTypeServiceAccess.objects.filter(
+                agent_type_id=agent.agent_type_id, service__name=requires["service"]
+            )
         ok = any(
             operation is None or operation in (grant.allowed_operations or [])
-            for grant in grants
+            for grant in list(grants) + list(base)
         )
         if not ok:
             raise RunError("The agent does not have the service permission this action requires.", 403)
@@ -229,17 +236,42 @@ def _scrub(message, secret):
     return message[:500]
 
 
-def run_connector(connector, inputs, idempotency_key):
-    """Resolve the credential server-side and call the handler. Returns (status, result, error)."""
+def service_credential(handler, agent, inputs):
+    """Resolve the calling agent's service-access credential for a handler that needs one.
+
+    Returns (credential, grant); (None, None) when the handler needs no service
+    login. Raises RunError (selection problems) or VaultError.
+    """
+    select = getattr(handler, "select_service_access", None)
+    if select is None:
+        return None, None
+    if agent is None:
+        raise RunError("This connector needs the calling agent's service access.", 400)
+    grant = select(agent, inputs)
+    if not grant.credential_ref:
+        raise RunError("The selected service access has no credential reference.", 409)
+    return resolve(grant.credential_ref), grant
+
+
+def run_connector(connector, inputs, idempotency_key, agent=None):
+    """Call the handler. Returns (status, result, error).
+
+    The connector has no credential of its own: when the handler needs a
+    service login it is the authenticated agent's AgentServiceAccess credential,
+    resolved server-side from the vault.
+    """
     credential = None
     try:
         handler = get_handler(connector)
-        credential = resolve(connector.credential_ref)
+        credential, grant = service_credential(handler, agent, inputs)
         result = handler(
             connector=connector, credential=credential, inputs=inputs, idempotency_key=idempotency_key
         )
+        if grant is not None and isinstance(result, dict):
+            result["service"] = grant.service.name
+            result["service_access_id"] = str(grant.pk)
         return "succeeded", result, None
-    except (ConnectorUnavailable, VaultError) as exc:
+    except (ConnectorUnavailable, VaultError, RunError) as exc:
         return "failed", None, str(exc)
     except Exception as exc:
         return "failed", None, f"{type(exc).__name__}: {_scrub(exc, credential)}"
@@ -296,7 +328,7 @@ def dispatch_action(agent, run, action_id, *, idempotency_key=None, decision=Non
 
     action_run = ActionRun.objects.create(status="running", connector=connector, **fields)
     inputs = map_inputs(entry.get("connector_input_mapping"), _context(run, context))
-    outcome, value, error = run_connector(connector, inputs, action_run.idempotency_key)
+    outcome, value, error = run_connector(connector, inputs, action_run.idempotency_key, agent=agent)
     action_run.status = outcome
     action_run.result = value
     if error:
@@ -318,4 +350,15 @@ def trigger_connector_by_webhook(agent, connector, inputs, idempotency_key=None)
     """A connector triggered directly by an agent through a webhook, if needed."""
     if not connector_allowed_for(agent, connector):
         raise RunError("The connector is not enabled on any action assigned to this agent.", 403)
-    return run_connector(connector, copy.deepcopy(inputs or {}), idempotency_key)
+    inputs = copy.deepcopy(inputs or {})
+    try:
+        handler = get_handler(connector)
+    except ConnectorUnavailable:
+        return run_connector(connector, inputs, idempotency_key, agent=agent)
+    # Fail with a clear HTTP status (404/409) before anything runs if the service access is missing or ambiguous.
+    service_credential_check = getattr(handler, "select_service_access", None)
+    if service_credential_check is not None:
+        grant = service_credential_check(agent, inputs)
+        if not grant.credential_ref:
+            raise RunError("The selected service access has no credential reference.", 409)
+    return run_connector(connector, inputs, idempotency_key, agent=agent)

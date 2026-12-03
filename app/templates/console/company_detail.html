@@ -28,6 +28,25 @@
     {% else %}<p class="empty">No agents assigned. Assign companies from an agent's edit page.</p>{% endif %}
   </section>
 
+  {% if is_admin %}
+    <section class="console-section">
+      <h2>Linked clients</h2>
+      {% if client_links %}
+        <div class="table-wrap"><table class="list">
+          <thead><tr><th>Client</th><th>Role</th></tr></thead>
+          <tbody>
+            {% for link in client_links %}
+              <tr>
+                <td><a href="{% url 'clients_detail' link.client_id %}">{{ link.client.name|default:link.client.user.username }}</a></td>
+                <td>{% if link.is_owner %}<span class="badge gold">Owner</span>{% else %}Linked{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}<p class="empty">No clients linked. Link a company from a client's page.</p>{% endif %}
+    </section>
+  {% endif %}
+
   {% if not form %}
     <section class="console-section">
       <h2>Settings</h2>

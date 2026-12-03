@@ -4,7 +4,7 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.contrib.auth.models import User
 
-from .models import AgentWebhook, ClientProfile, ProjectApplication, SmtpConfig
+from .models import AgentWebhook, ClientCompany, ClientProfile, ProjectApplication, SmtpConfig
 from .permissions import is_admin_user, is_agent_user, is_rollout_user, set_administrator, set_rollout
 from .smtp_crypto import EncryptionUnavailable, encrypt_password
 from .agent_webhook import fire_agent_webhook
@@ -72,8 +72,14 @@ class SmtpConfigAdminForm(forms.ModelForm):
         return obj
 
 
+class ClientCompanyInline(admin.TabularInline):
+    model = ClientCompany
+    extra = 0
+
+
 @admin.register(ClientProfile)
 class ClientProfileAdmin(admin.ModelAdmin):
+    inlines = (ClientCompanyInline,)
     list_display = ("name", "user", "company", "phone", "created")
     search_fields = ("name", "company", "phone", "user__username")
     list_filter = ("created",)
@@ -373,6 +379,7 @@ from .models import (  # noqa: E402
     Agent,
     AgentApiCredential,
     AgentType,
+    AgentTypeServiceAccess,
     AgentTypeInceptionWorkflow,
     AgentCompany,
     AgentServiceAccess,
@@ -540,12 +547,19 @@ class AgentTypeInceptionInline(admin.TabularInline):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
+class AgentTypeServiceAccessInline(admin.TabularInline):
+    model = AgentTypeServiceAccess
+    extra = 0
+    verbose_name = "base service permission"
+    verbose_name_plural = "base service permissions"
+
+
 @admin.register(AgentType)
 class AgentTypeAdmin(BibleVersioningAdmin):
     change_model = "agent_type"
     list_display = ("name", "description")
     search_fields = ("name", "description")
-    inlines = (AgentTypeInceptionInline,)
+    inlines = (AgentTypeInceptionInline, AgentTypeServiceAccessInline)
     fields = ("name", "description")
 
     def affected_agents(self, obj):
@@ -601,12 +615,8 @@ class WorkflowActionAdmin(BibleVersioningAdmin):
 @admin.register(Connector)
 class ConnectorAdmin(BibleVersioningAdmin):
     change_model = "connector"
-    list_display = ("name", "credentials")
+    list_display = ("name",)
     search_fields = ("name",)
-
-    @admin.display(description="Credentials")
-    def credentials(self, obj):
-        return "Stored in vault" if obj.credential_ref else "Not configured"
 
     def affected_agents(self, obj):
         return agents_for_connector(obj) if obj.pk else []

@@ -12,12 +12,13 @@
   {% if rollouts %}
     <div class="table-wrap">
       <table class="list">
-        <thead><tr><th>Name</th><th>Date</th><th>Agents</th><th>Latest run</th></tr></thead>
+        <thead><tr><th>Name</th><th>Date</th><th>Home company</th><th>Agents</th><th>Latest run</th></tr></thead>
         <tbody>
           {% for rollout in rollouts %}
             <tr>
               <td><a href="{% url 'rollouts_detail' rollout.pk %}">{{ rollout.name }}</a></td>
               <td>{{ rollout.date|date:"j M Y" }}</td>
+              <td>{% if rollout.home_company %}<a href="{% url 'companies_detail' rollout.home_company_id %}">{{ rollout.home_company.brand_name }}</a>{% else %}—{% endif %}</td>
               <td>{{ rollout.agent_count }}</td>
               <td>
                 {% if rollout.latest_status %}

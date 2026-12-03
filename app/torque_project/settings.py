@@ -102,7 +102,15 @@ DATABASES = {
     )
 }
 
+# Enquiry website / Google Maps lookup after a public enquiry is saved
+# (accounts/enquiry_lookup.py). Runs in a background thread so the thank-you is not held up.
+ENQUIRY_LOOKUP_ENABLED = os.getenv("ENQUIRY_LOOKUP_ENABLED", "1").strip().lower() in ("1", "true", "yes")
+ENQUIRY_LOOKUP_ASYNC = True
+
 if "test" in sys.argv:
+    # No live network in the test suite; lookup tests enable it with mocked HTTP.
+    ENQUIRY_LOOKUP_ENABLED = False
+    ENQUIRY_LOOKUP_ASYNC = False
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",

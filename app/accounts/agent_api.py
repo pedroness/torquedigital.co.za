@@ -211,3 +211,30 @@ def trigger_connector(request, agent, connector_id):
     if error:
         payload["error"] = error
     return JsonResponse(payload, status=200 if status == "succeeded" else 502)
+
+
+@require_POST
+@agent_endpoint
+def email_blank_slate(request, agent):
+    """POST /api/agent/connectors/email-blank-slate/ : run the "Email Blank Slate" connector.
+
+    Same bearer auth as the other agent endpoints, and the connector must be
+    enabled on an action of a workflow assigned to the agent. The IMAP account
+    comes from the agent's own service access (AgentServiceAccess.credential_ref,
+    resolved from the vault); see email_blank_slate.select_grant.
+    """
+    from .email_blank_slate import CONNECTOR_NAME
+
+    connector = Connector.objects.filter(name__iexact=CONNECTOR_NAME).first()
+    if connector is None:
+        raise RunError(f'No connector named "{CONNECTOR_NAME}" has been created.', 404)
+    data = _body(request)
+    inputs = data.get("inputs") or {}
+    if not isinstance(inputs, dict):
+        raise RunError("inputs must be a JSON object.", 400)
+    key = request.META.get("HTTP_IDEMPOTENCY_KEY") or data.get("idempotency_key")
+    status, result, error = trigger_connector_by_webhook(agent, connector, inputs, key)
+    payload = {"ok": status == "succeeded", "status": status, "result": result}
+    if error:
+        payload["error"] = error
+    return JsonResponse(payload, status=200 if status == "succeeded" else 502)

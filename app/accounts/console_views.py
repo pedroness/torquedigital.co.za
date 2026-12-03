@@ -27,6 +27,9 @@ from .bible import (
     seed_implementation_plan,
     type_inception_workflows,
 )
+from .email_blank_slate import mail_candidates
+from .enquiries import roll_out_enquiry
+from .enquiry_lookup import lookup_enquiry
 from .console_forms import (
     AgentForm,
     AgentTypeForm,
@@ -46,6 +49,7 @@ from .models import (
     AgentWorkflow,
     Company,
     Connector,
+    ProjectApplication,
     Rollout,
     RolloutHistory,
     Workflow,
@@ -127,7 +131,7 @@ def _change(model, obj, action, fields=None, **extra):
 @login_required
 def rollouts_list(request):
     latest = RolloutHistory.objects.filter(rollout=OuterRef("pk")).order_by("-started_at")
-    rollouts = Rollout.objects.annotate(
+    rollouts = Rollout.objects.select_related("home_company").annotate(
         agent_count=Count("agents", distinct=True),
         latest_status=Subquery(latest.values("status")[:1]),
         latest_started=Subquery(latest.values("started_at")[:1]),
@@ -218,7 +222,9 @@ def agents_list(request):
             "agents": agents,
             "workflows": workflows,
             "connectors": connectors,
+            "has_blank_slate": Connector.objects.filter(name__iexact="Email Blank Slate").exists(),
             "agent_types": AgentType.objects.annotate(
+                service_count=Count("service_permissions", distinct=True),
                 agent_count=Count("agents", distinct=True),
                 inception_count=Count("inception_links", distinct=True),
             ),
@@ -371,6 +377,15 @@ def agents_detail(request, pk):
     if is_admin_user(request.user):
         access_form = ServiceAccessForm(agent=agent)
     versions = agent.bible_versions.select_related("admin_change", "admin_change__admin").order_by("-version")
+    grants = list(agent.service_access.select_related("service", "company"))
+    candidates = {g.pk for g in mail_candidates(agent)}
+    mail_status = "none"
+    if len(candidates) == 1:
+        mail_status = "single"
+    elif len(candidates) > 1:
+        mail_status = "ambiguous"
+    for grant in grants:
+        grant.blank_slate_candidate = grant.pk in candidates
     return render(
         request,
         "console/agent_detail.html",
@@ -383,7 +398,11 @@ def agents_detail(request, pk):
                 "workflow__actions"
             ).order_by("workflow__name"),
             "credentials": agent.api_credentials.all(),
-            "grants": agent.service_access.select_related("service", "company"),
+            "grants": grants,
+            "mail_grant_status": mail_status,
+            "type_permissions": (
+                agent.agent_type.service_permissions.select_related("service") if agent.agent_type_id else []
+            ),
             "versions": versions,
             "runs": agent.workflow_runs.select_related(
                 "workflow", "operating_bible_version", "rollout_history"
@@ -451,7 +470,13 @@ def agents_access(request, pk, access_pk=None):
         {
             "form": form,
             "heading": f"{agent.name} · service access",
-            "lede": "Credentials stay in the vault; store only a reference here.",
+            "lede": (
+                "Credentials stay in the vault; store only a reference here. The Email Blank Slate connector "
+                "(POST /api/agent/connectors/email-blank-slate/) reads this agent's service access whose service "
+                "name contains imap, email or mail (or the one named in the request). Put the vault reference of "
+                "the IMAP account here; it should resolve to JSON with host, port, username, password and "
+                "security (ssl or starttls), or to the password with host and username sent in the request."
+            ),
             "submit_label": "Save access",
             "back_url": "agents_detail",
             "back_arg": agent.pk,
@@ -623,7 +648,7 @@ def companies_list(request):
 @login_required
 def companies_create(request):
     _require_admin(request)
-    form = CompanyForm(request.POST or None, initial={"settings": {}})
+    form = CompanyForm(request.POST or None, request.FILES or None, initial={"settings": {}})
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             company = form.save()
@@ -649,7 +674,7 @@ def companies_detail(request, pk):
     company = get_object_or_404(Company, pk=pk)
     form = None
     if is_admin_user(request.user):
-        form = CompanyForm(request.POST or None, instance=company)
+        form = CompanyForm(request.POST or None, request.FILES or None, instance=company)
     elif request.method == "POST":
         raise PermissionDenied("Only administrators can change console configuration.")
     if request.method == "POST" and form.is_valid():
@@ -675,10 +700,119 @@ def companies_detail(request, pk):
             "links": company.agent_links.select_related(
                 "agent", "agent__rollout", "agent__current_operating_bible_version"
             ).order_by("agent__name"),
+            "client_links": (
+                company.client_links.select_related("client", "client__user").order_by("-is_owner", "client__name")
+                if is_admin_user(request.user)
+                else []
+            ),
             "settings_json": json.dumps(company.settings, indent=2, ensure_ascii=False),
             "nav_section": "companies",
         },
     )
+
+
+# ------------------------------------------------------------------ enquiries
+
+ENQUIRY_FIELDS = [
+    ("name", "Contact name", "Company contact name and client name", "text"),
+    ("email", "Email", "Company contact email and client (matched or created by email)", "text"),
+    ("company", "Company", "Company brand and legal name, client company, rollout name and home company", "text"),
+    ("website", "Website", "Company website", "url"),
+    ("google_maps_url", "Google share link", "Company and client Google share link", "url"),
+    ("registration_number", "Registration number", "Company registration number", "text"),
+    ("address", "Address", "Company and client address", "text"),
+    ("location", "Location", "Company location, latitude and longitude", "text"),
+    ("company_size", "Company size", "Company size", "text"),
+    ("number_of_employees", "Employees", "Company number of employees", "text"),
+    ("company_turnover", "Turnover", "Company turnover", "text"),
+    ("type_of_work", "Type of work", "Company type of work", "text"),
+    ("modules", "Modules", "Company modules", "text"),
+    ("what_to_automate", "What to automate", "Company what to automate", "text"),
+]
+
+
+@login_required
+def enquiries_list(request):
+    """Enquiry form submissions. Administrators only, like Clients and Users."""
+    _require_admin(request)
+    module_labels = dict(ProjectApplication.MODULE_CHOICES)
+    size_labels = dict(ProjectApplication.COMPANY_SIZE_CHOICES)
+    rows = []
+    for enquiry in ProjectApplication.objects.select_related("rollout", "rollout__home_company"):
+        values = {key: getattr(enquiry, key) for key, *_ in ENQUIRY_FIELDS}
+        values["company_size"] = size_labels.get(enquiry.company_size, enquiry.company_size)
+        values["modules"] = ", ".join(module_labels.get(m, str(m)) for m in (enquiry.modules or []))
+        if enquiry.google_maps_url and enquiry.google_maps_source:
+            values["google_maps_url_note"] = enquiry.get_google_maps_source_display()
+        rows.append(
+            {
+                "enquiry": enquiry,
+                "fields": [
+                    {
+                        "label": label,
+                        "value": values[key],
+                        "target": target,
+                        "kind": kind,
+                        "note": values.get(f"{key}_note", ""),
+                    }
+                    for key, label, target, kind in ENQUIRY_FIELDS
+                ],
+            }
+        )
+    return render(
+        request,
+        "console/enquiries_list.html",
+        {"rows": rows, "nav_section": "enquiries"},
+    )
+
+
+@login_required
+@require_POST
+def enquiries_lookup(request, pk):
+    """Run the website / Google share link lookup again, now. Administrators only."""
+    _require_admin(request)
+    enquiry = get_object_or_404(ProjectApplication, pk=pk)
+    if not (enquiry.website or enquiry.google_maps_url):
+        messages.error(request, "This enquiry has no website or Google share link to look up.")
+        return redirect("enquiries")
+    enquiry = lookup_enquiry(enquiry)
+    text = f"Lookup for {enquiry.company}: {enquiry.get_lookup_status_display() or 'not run'}."
+    if enquiry.lookup_note:
+        text += f" {enquiry.lookup_note}"
+    messages.info(request, text)
+    return redirect(reverse("enquiries") + f"#enquiry-{enquiry.pk}")
+
+
+@login_required
+@require_POST
+def enquiries_roll_out(request, pk):
+    _require_admin(request)
+    get_object_or_404(ProjectApplication, pk=pk)
+    enquiry, created, details = roll_out_enquiry(pk, request.user)
+    if not created:
+        messages.info(
+            request,
+            f"{enquiry.company} has already been rolled out as {enquiry.rollout.name}. Nothing was created.",
+        )
+        return redirect("enquiries")
+    company = details["company"]
+    text = (
+        f"Rolled out {enquiry.company}. Rollout {details['rollout'].name} was created with "
+        f"{company.brand_name} as its home company"
+        f"{' (new company)' if details['company_created'] else ' (existing company)'}."
+    )
+    client = details["client"]
+    text += f" Client {client} {'created' if details['client_created'] else 'matched'}"
+    if details["is_owner"]:
+        text += f" and set as owner of {company.brand_name}."
+    elif details["other_owner"]:
+        text += f" and linked to {company.brand_name}; it already has an owner, so no owner was changed."
+    else:
+        text += f" and linked to {company.brand_name}."
+    if details["kept"]:
+        text += " Existing company values were kept for: " + ", ".join(details["kept"]) + "."
+    messages.success(request, text)
+    return redirect("rollouts_detail", pk=details["rollout"].pk)
 
 
 # ------------------------------------------------------------------ connectors
@@ -688,7 +822,8 @@ def connectors_edit(request, pk=None):
     """Create or edit a connector. Edits publish for every agent on an action using it."""
     _require_admin(request)
     connector = get_object_or_404(Connector, pk=pk) if pk else None
-    form = ConnectorForm(request.POST or None, instance=connector)
+    initial = {"name": request.GET.get("name", "")[:200]} if connector is None and request.method == "GET" else None
+    form = ConnectorForm(request.POST or None, instance=connector, initial=initial)
     if request.method == "POST" and form.is_valid():
         if connector is not None and not form.has_changed():
             messages.info(request, "No changes to save.")
@@ -713,7 +848,9 @@ def connectors_edit(request, pk=None):
             "heading": connector.name if connector else "Add connector",
             "lede": (
                 "A connector is one of our tools, such as OCR or a video flow. Saving publishes a new "
-                "Operating Bible for every agent assigned to an action that uses it."
+                "Operating Bible for every agent assigned to an action that uses it. The Email Blank Slate "
+                "connector (name it exactly that) moves an IMAP INBOX into INBOX/old; it has no credential "
+                "of its own: it reads the IMAP account from the calling agent's service access."
             ),
             "submit_label": "Save connector",
             "back_url": "agents",
@@ -802,7 +939,8 @@ def agent_types_edit(request, pk=None):
             "heading": agent_type.name if agent_type else "Add agent type",
             "lede": (
                 "An agent type has a name and a description, and holds the initial inception "
-                "workflow set. Onboard for an agent of this type triggers that set. Saving "
+                "workflow set. Onboard for an agent of this type triggers that set. It also holds the base "
+                "service permissions every agent of this type has, on top of its own service access. Saving "
                 "publishes a new Operating Bible for every agent of this type."
             ),
             "submit_label": "Save agent type",

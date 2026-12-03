@@ -38,7 +38,7 @@ CALLS = []
 
 
 def fake_ocr(*, connector, credential, inputs, idempotency_key):
-    CALLS.append({"credential_ok": credential == SECRET_VALUE, "inputs": inputs, "key": idempotency_key})
+    CALLS.append({"credential": credential, "inputs": inputs, "key": idempotency_key})
     return {"text": "INV-001", "pages": 1}
 
 
@@ -47,14 +47,11 @@ class SpecTestCase(TestCase):
         CALLS.clear()
         connector_registry.register("OCR")(fake_ocr)
         self.addCleanup(connector_registry.unregister, "OCR")
-        env = mock.patch.dict(os.environ, {"TD_TEST_OCR_KEY": SECRET_VALUE})
-        env.start()
-        self.addCleanup(env.stop)
         self.client = Client(HTTP_HOST="localhost")
         self.boss = User.objects.create_user("boss", password="torque-test-pass-123", is_staff=True)
         self.rollout = Rollout.objects.create(name="Wave One", date=datetime.date(2026, 12, 1))
         self.company = Company.objects.create(legal_name="Torque Digital (Pty) Ltd", brand_name="Torque Digital")
-        self.ocr = Connector.objects.create(name="OCR", credential_ref="env://TD_TEST_OCR_KEY")
+        self.ocr = Connector.objects.create(name="OCR")
         self.workflow = Workflow.objects.create(name="Invoicing", description="Raise invoices")
         self.read = WorkflowAction.objects.create(
             workflow=self.workflow, position=1, name="Read supplier invoice", instruction="OCR the PDF.",
@@ -184,13 +181,11 @@ class BibleContentTests(SpecTestCase):
         read, confirm = wf["actions"]
         self.assertEqual(read["workflow_id"], str(self.workflow.pk))
         self.assertTrue(read["connector_enabled"])
-        self.assertEqual(read["connectors"], [{"id": str(self.ocr.pk), "name": "OCR", "credentials": "Stored in vault"}])
+        self.assertEqual(read["connectors"], [{"id": str(self.ocr.pk), "name": "OCR"}])
         self.assertEqual(read["connector_input_mapping"]["invoice"], "workflow.input.invoice")
         self.assertFalse(confirm["connector_enabled"])
         self.assertEqual(confirm["connectors"], [])
         text = json.dumps(doc)
-        self.assertNotIn(SECRET_VALUE, text)
-        self.assertNotIn("env://TD_TEST_OCR_KEY", text)
         self.assertNotIn("vault://agents/hook", text)
         self.assertEqual(doc["webhook"]["secret"], "Stored in vault")
 
@@ -200,7 +195,7 @@ class BibleContentTests(SpecTestCase):
         other = self.add_agent("Lerato Mokoena", [self.inception])
         self.client.force_login(self.boss)
         response = self.client.post(
-            reverse("connectors_edit", args=[self.ocr.pk]), {"name": "OCR Pro", "credential_ref": "env://TD_TEST_OCR_KEY"}
+            reverse("connectors_edit", args=[self.ocr.pk]), {"name": "OCR Pro"}
         )
         self.assertEqual(response.status_code, 302)
         for agent, expected in ((user_a, 2), (user_b, 2), (other, 1)):
@@ -305,10 +300,8 @@ class ExecutionTests(SpecTestCase):
         self.assertEqual(action_run.result, {"text": "INV-001", "pages": 1})
         self.assertEqual(action_run.idempotency_key, "key-1")
         self.assertEqual(CALLS, [{
-            "credential_ok": True, "inputs": {"company_id": "co-1", "invoice": {"number": "INV-9"}}, "key": "key-1",
+            "credential": None, "inputs": {"company_id": "co-1", "invoice": {"number": "INV-9"}}, "key": "key-1",
         }])
-        self.assertNotIn(SECRET_VALUE, response.content.decode())
-        self.assertNotIn(SECRET_VALUE, json.dumps([action_run.result, action_run.errors]))
         # Same idempotency key: no second side effect.
         again = self.post(url, auth, {}, HTTP_IDEMPOTENCY_KEY="key-1")
         self.assertEqual(again.status_code, 200)
@@ -379,18 +372,18 @@ class ExecutionTests(SpecTestCase):
         self.assertEqual(response.json()["result"]["text"], "INV-001")
         self.assertEqual(CALLS[0]["key"], "k")
 
-    def test_missing_vault_value_fails_without_leaking(self):
+    def test_connector_without_service_login_gets_no_credential_even_if_agent_has_grants(self):
         agent = self.add_agent("Maya Naidoo", [self.workflow])
-        self.ocr.credential_ref = "vault://connectors/ocr"
-        self.ocr.save()
+        AgentServiceAccess.objects.create(
+            agent=agent, service=Service.objects.create(name="Gmail"), credential_ref="vault://agents/maya/gmail"
+        )
         run = self._run(agent)
         response = self.post(reverse("agent_api_dispatch", args=[run.pk, self.read.pk]), self.bearer(agent), {})
         action_run = ActionRun.objects.get(pk=response.json()["action_run"]["id"])
-        self.assertEqual(action_run.status, "failed")
-        self.assertIn("No vault resolver", action_run.errors[0]["message"])
-        self.assertEqual(CALLS, [])
-
-
+        self.assertEqual(action_run.status, "succeeded")
+        self.assertIsNone(CALLS[0]["credential"])
+        self.assertFalse(hasattr(Connector, "credential_ref"))
+        self.assertNotIn("credential_ref", [f.name for f in Connector._meta.get_fields()])
 
 
 class OnboardTests(SpecTestCase):

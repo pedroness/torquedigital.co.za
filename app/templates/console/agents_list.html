@@ -43,13 +43,14 @@
     {% if agent_types %}
       <div class="table-wrap">
         <table class="list">
-          <thead><tr><th>Type</th><th>Description</th><th>Initial inception workflows</th><th>Agents</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+          <thead><tr><th>Type</th><th>Description</th><th>Initial inception workflows</th><th>Base service permissions</th><th>Agents</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
           <tbody>
             {% for agent_type in agent_types %}
               <tr>
                 <td>{{ agent_type.name }}</td>
                 <td>{{ agent_type.description|truncatechars:110|default:"—" }}</td>
                 <td>{{ agent_type.inception_count }}</td>
+                <td>{{ agent_type.service_count }}</td>
                 <td>{{ agent_type.agent_count }}</td>
                 {% if is_admin %}<td><a class="btn small quiet" href="{% url 'agent_types_edit' agent_type.pk %}">Edit</a></td>{% endif %}
               </tr>
@@ -89,16 +90,18 @@
 
   <section class="console-section" id="connectors">
     <h2>Connectors</h2>
-    <p class="meta">Our proprietary tools, such as OCR or a video flow. An action with Connector enabled asks the agent to use one; otherwise the agent does the action itself. Credentials stay in the vault; Bibles show "Stored in vault". Editing a connector publishes a new Bible for every agent on an action that uses it.</p>
+    <p class="meta">Our proprietary tools, such as OCR or a video flow. An action with Connector enabled asks the agent to use one; otherwise the agent does the action itself. A connector has no credential of its own; a service login it needs comes from the calling agent's service access. Editing a connector publishes a new Bible for every agent on an action that uses it.</p>
+    {% if is_admin and not has_blank_slate %}
+      <p class="meta"><a class="btn small" href="{% url 'connectors_create' %}?name=Email%20Blank%20Slate">Add the Email Blank Slate connector</a> Moves everything in an agent's IMAP INBOX into INBOX/old (nothing is deleted). POST /api/agent/connectors/email-blank-slate/. The IMAP account comes from the calling agent's service access; enable the connector on an action of a workflow assigned to the agent.</p>
+    {% endif %}
     {% if connectors %}
       <div class="table-wrap">
         <table class="list">
-          <thead><tr><th>Connector</th><th>Credentials</th><th>Actions using it</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+          <thead><tr><th>Connector</th><th>Actions using it</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
           <tbody>
             {% for connector in connectors %}
               <tr>
                 <td>{{ connector.name }}</td>
-                <td>{% if connector.credential_ref %}Stored in vault{% else %}Not configured{% endif %}</td>
                 <td>{{ connector.action_count }}</td>
                 {% if is_admin %}<td><a class="btn small quiet" href="{% url 'connectors_edit' connector.pk %}">Edit</a></td>{% endif %}
               </tr>

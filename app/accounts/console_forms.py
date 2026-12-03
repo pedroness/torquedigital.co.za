@@ -1,6 +1,9 @@
 """Forms for the Rollouts, Agents and Companies console tabs."""
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
+
+from .enquiry_lookup import image_extension
 
 from .models import (
     Agent,
@@ -9,6 +12,7 @@ from .models import (
     Company,
     Connector,
     AgentType,
+    AgentTypeServiceAccess,
     Rollout,
     Service,
     Workflow,
@@ -21,16 +25,47 @@ JSON_WIDGET = forms.Textarea(attrs={"rows": 8, "class": "mono", "spellcheck": "f
 class RolloutForm(forms.ModelForm):
     class Meta:
         model = Rollout
-        fields = ("name", "date")
+        fields = ("name", "date", "home_company")
         widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        help_texts = {
+            "home_company": "The company this rollout is home to. Optional; agents keep their own home company.",
+        }
 
 
 class CompanyForm(forms.ModelForm):
     class Meta:
         model = Company
-        fields = ("brand_name", "legal_name", "settings")
-        widgets = {"settings": JSON_WIDGET}
+        fields = (
+            "brand_name",
+            "legal_name",
+            "contact_name",
+            "contact_email",
+            "company_size",
+            "number_of_employees",
+            "company_turnover",
+            "type_of_work",
+            "modules",
+            "what_to_automate",
+            "website",
+            "google_maps_url",
+            "logo",
+            "logo_source_url",
+            "registration_number",
+            "address",
+            "location",
+            "latitude",
+            "longitude",
+            "settings",
+        )
+        widgets = {
+            "settings": JSON_WIDGET,
+            "modules": JSON_WIDGET,
+            "type_of_work": forms.Textarea(attrs={"rows": 3}),
+            "what_to_automate": forms.Textarea(attrs={"rows": 4}),
+            "address": forms.Textarea(attrs={"rows": 3}),
+        }
         help_texts = {
+            "modules": 'JSON list of module keys from the enquiry form, e.g. ["ai_team", "connectors"].',
             "settings": (
                 "JSON object merged into this company's entry in each assigned agent's "
                 'Operating Bible, e.g. {"domain": "example.co.za", "work_types_handled": ["Web"]}. '
@@ -44,6 +79,27 @@ class CompanyForm(forms.ModelForm):
             return {}
         if not isinstance(value, dict):
             raise forms.ValidationError("Settings must be a JSON object.")
+        return value
+
+    def clean_logo(self):
+        """PNG, JPEG, GIF or WebP up to 2 MB. No SVG: media is served from our domain."""
+        logo = self.cleaned_data.get("logo")
+        if not isinstance(logo, UploadedFile):
+            return logo  # unchanged, cleared (False) or empty
+        if logo.size > 2_000_000:
+            raise forms.ValidationError("The logo must be 2 MB or smaller.")
+        head = logo.read(16)
+        logo.seek(0)
+        if not image_extension(head):
+            raise forms.ValidationError("The logo must be a PNG, JPEG, GIF or WebP image.")
+        return logo
+
+    def clean_modules(self):
+        value = self.cleaned_data.get("modules")
+        if value in (None, ""):
+            return []
+        if not isinstance(value, list):
+            raise forms.ValidationError("Modules must be a JSON list.")
         return value
 
 
@@ -205,6 +261,17 @@ class AgentTypeForm(forms.ModelForm):
         ),
     )
 
+    service_permissions = forms.CharField(
+        required=False,
+        label="Base service permissions",
+        widget=forms.Textarea(attrs={"rows": 5, "placeholder": "Yebo360: create_invoice, post_invoice\nIMAP mailbox: blank_slate"}),
+        help_text=(
+            "One service per line as Service name: operation, operation. Every agent of this type gets these "
+            "in addition to its own service access (read live; not copied to agents). No credentials here: "
+            "an agent's credential reference lives on its own service access. Remove a line to remove the permission."
+        ),
+    )
+
     class Meta:
         model = AgentType
         fields = ("name", "description")
@@ -223,15 +290,53 @@ class AgentTypeForm(forms.ModelForm):
             self.fields["inception_workflows"].initial = list(
                 self.instance.inception_workflows.values_list("pk", flat=True)
             )
+            self.fields["service_permissions"].initial = format_service_permissions(
+                self.instance.service_permissions.select_related("service")
+            )
 
     def clean_name(self):
         return (self.cleaned_data.get("name") or "").strip()
+
+    def clean_service_permissions(self):
+        parsed = {}
+        for number, line in enumerate((self.cleaned_data.get("service_permissions") or "").splitlines(), 1):
+            if not line.strip():
+                continue
+            name, _, ops = line.partition(":")
+            name = name.strip()
+            if not name:
+                raise forms.ValidationError(f"Line {number}: the service name is missing.")
+            if len(name) > 200:
+                raise forms.ValidationError(f"Line {number}: the service name is too long.")
+            if name.lower() in {k.lower() for k in parsed}:
+                raise forms.ValidationError(f"Line {number}: {name} is listed twice.")
+            parsed[name] = [op.strip() for op in ops.split(",") if op.strip()]
+        return parsed
 
     def save(self, commit=True):
         agent_type = super().save(commit=commit)
         if commit:
             agent_type.inception_workflows.set(self.cleaned_data.get("inception_workflows") or [])
+            self.save_service_permissions(agent_type)
         return agent_type
+
+    def save_service_permissions(self, agent_type):
+        wanted = self.cleaned_data.get("service_permissions") or {}
+        keep = []
+        for name, operations in wanted.items():
+            service = Service.objects.filter(name__iexact=name).first() or Service.objects.create(name=name)
+            row, _ = AgentTypeServiceAccess.objects.update_or_create(
+                agent_type=agent_type, service=service, defaults={"allowed_operations": operations}
+            )
+            keep.append(row.pk)
+        agent_type.service_permissions.exclude(pk__in=keep).delete()
+
+
+def format_service_permissions(rows):
+    return "\n".join(
+        f"{row.service.name}: {', '.join(row.allowed_operations)}" if row.allowed_operations else row.service.name
+        for row in rows
+    )
 
 
 class WorkflowForm(forms.ModelForm):
@@ -244,12 +349,11 @@ class WorkflowForm(forms.ModelForm):
 class ConnectorForm(forms.ModelForm):
     class Meta:
         model = Connector
-        fields = ("name", "credential_ref")
-        labels = {"credential_ref": "Credential reference"}
+        fields = ("name",)
         help_texts = {
-            "credential_ref": (
-                "Vault reference only (e.g. vault://connectors/ocr, or env://OCR_API_KEY locally). "
-                "Never the secret value. Bibles show \"Stored in vault\"."
+            "name": (
+                "A connector has no credential of its own. A bot authenticates with its API key, and any "
+                "service login a connector needs comes from the calling agent's service access."
             ),
         }
 

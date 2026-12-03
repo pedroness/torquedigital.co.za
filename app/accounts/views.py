@@ -3,9 +3,11 @@ from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.views.decorators.http import require_POST
 
 from .captcha import issue_captcha, refresh_captcha_on_form
 from django.contrib.auth.models import User
@@ -15,10 +17,11 @@ from .forms import (
     AdminUserEditForm,
     CaptchaAuthenticationForm,
     CaptchaPasswordResetForm,
+    ClientCompanyAddForm,
     ClientProfileForm,
     SignUpForm,
 )
-from .models import ClientProfile
+from .models import ClientCompany, ClientProfile
 from .permissions import ROLLOUT_GROUP_NAME, is_admin_user, is_rollout_user
 
 
@@ -85,28 +88,89 @@ def clients_list(request):
     )
 
 
+def _client_profile_or_404(pk):
+    return get_object_or_404(
+        ClientProfile.objects.select_related("user").filter(user__groups__name=ROLLOUT_GROUP_NAME),
+        pk=pk,
+    )
+
+
+def _render_client_detail(request, profile, form=None, add_form=None):
+    return render(
+        request,
+        "accounts/clients_detail.html",
+        {
+            "form": form or ClientProfileForm(instance=profile),
+            "add_form": add_form or ClientCompanyAddForm(client=profile),
+            "links": profile.company_links.select_related("company").order_by("company__brand_name"),
+            "profile": profile,
+            "nav_section": "clients",
+        },
+    )
+
+
 @login_required
 def clients_detail(request, pk):
     _require_admin(request)
-    profile = get_object_or_404(
-        ClientProfile.objects.select_related("user").filter(
-            user__groups__name=ROLLOUT_GROUP_NAME
-        ),
-        pk=pk,
-    )
+    profile = _client_profile_or_404(pk)
     if request.method == "POST":
         form = ClientProfileForm(request.POST, instance=profile)
         if form.is_valid():
             form.save()
             messages.success(request, "Client profile has been updated.")
             return redirect("clients_detail", pk=profile.pk)
-    else:
-        form = ClientProfileForm(instance=profile)
-    return render(
-        request,
-        "accounts/clients_detail.html",
-        {"form": form, "profile": profile, "nav_section": "clients"},
+        return _render_client_detail(request, profile, form=form)
+    return _render_client_detail(request, profile)
+
+
+@login_required
+@require_POST
+def clients_company_add(request, pk):
+    """Link the client to a company, optionally as an owner."""
+    _require_admin(request)
+    profile = _client_profile_or_404(pk)
+    add_form = ClientCompanyAddForm(request.POST, client=profile)
+    if not add_form.is_valid():
+        return _render_client_detail(request, profile, add_form=add_form)
+    company = add_form.cleaned_data["company"]
+    owner = add_form.cleaned_data["is_owner"]
+    ClientCompany.objects.get_or_create(
+        client=profile, company=company, defaults={"is_owner": owner}
     )
+    messages.success(
+        request,
+        f"{profile} is now linked to {company.brand_name}{' as an owner' if owner else ''}.",
+    )
+    return redirect("clients_detail", pk=profile.pk)
+
+
+@login_required
+@require_POST
+def clients_company_owners(request, pk):
+    """Save the Owner tick boxes for every company this client is linked to."""
+    _require_admin(request)
+    profile = _client_profile_or_404(pk)
+    ticked = set(request.POST.getlist("owner"))
+    with transaction.atomic():
+        for link in profile.company_links.select_related("company"):
+            owner = str(link.pk) in ticked
+            if link.is_owner != owner:
+                link.is_owner = owner
+                link.save(update_fields=["is_owner"])
+    messages.success(request, "Owner settings have been saved.")
+    return redirect("clients_detail", pk=profile.pk)
+
+
+@login_required
+@require_POST
+def clients_company_remove(request, pk, link_pk):
+    _require_admin(request)
+    profile = _client_profile_or_404(pk)
+    link = get_object_or_404(ClientCompany, pk=link_pk, client=profile)
+    name = link.company.brand_name
+    link.delete()
+    messages.success(request, f"{profile} is no longer linked to {name}.")
+    return redirect("clients_detail", pk=profile.pk)
 
 
 class CaptchaLoginView(auth_views.LoginView):

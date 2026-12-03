@@ -8,3 +8,4 @@ class AccountsConfig(AppConfig):
 
     def ready(self):
         from . import signals  # noqa: F401
+        from . import email_blank_slate  # noqa: F401  (registers the connector handler)

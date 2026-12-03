@@ -4,6 +4,7 @@ from django.views.generic import TemplateView
 from accounts.captcha import issue_captcha, refresh_captcha_on_form
 from accounts.agent_webhook import fire_agent_webhook
 from accounts.emails import send_application_emails
+from accounts.enquiry_lookup import start_lookup
 from accounts.forms import ProjectApplicationForm
 
 
@@ -15,6 +16,8 @@ def home(request):
         form = ProjectApplicationForm(request.POST, request=request)
         if form.is_valid():
             application = form.save()
+            # Website / Google share link lookup; background, never blocks or fails the enquiry.
+            start_lookup(application)
             send_application_emails(application)
             fire_agent_webhook(application)
             request.session["application_thanks"] = True

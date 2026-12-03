@@ -5,8 +5,11 @@ returning a JSON-serialisable result. Register handlers by connector name,
 either with @register("OCR") in code or with settings.AGENT_CONNECTOR_HANDLERS
 = {"OCR": "dotted.path.to.callable"}.
 
-The credential passed to a handler is the value resolved from the vault. It
-must not be returned, logged or stored.
+Connectors have no credential of their own. A handler gets ``credential=None``
+unless it declares a ``select_service_access(agent, inputs)`` attribute that
+returns one of the calling agent's AgentServiceAccess rows; the runner then
+resolves that row's credential_ref from the vault server-side and passes the
+value as ``credential``. It must not be returned, logged or stored.
 """
 
 from django.conf import settings
