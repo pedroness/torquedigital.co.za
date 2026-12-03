@@ -2,76 +2,132 @@
 {% block title %}Enquiries · Torque Digital{% endblock %}
 {% block extra_css %}{% include "console/_styles.html" %}
 <style>
-  .enquiry-logo { max-height: 48px; max-width: 160px; vertical-align: middle; margin-right: 10px; background: #fff; border-radius: 6px; }
+  .enquiry-logo { max-height: 36px; max-width: 120px; vertical-align: middle; background: #fff; border-radius: 6px; }
+  table.enquiries-table { width: max-content; min-width: 100%; }
+  table.enquiries-table th, table.enquiries-table td { white-space: nowrap; vertical-align: top; }
+  table.enquiries-table td.cell-long { white-space: normal; min-width: 12rem; max-width: 22rem; }
+  table.enquiries-table td.actions { white-space: nowrap; }
+  table.enquiries-table td.actions .inline-form { margin-right: 6px; }
+  table.enquiries-table select { font: inherit; font-size: 13px; }
 </style>
 {% endblock %}
 {% block content %}
   <div class="board-heading">
     <h1>Enquiries</h1>
-    <p class="note">Submissions from the enquiry form. Roll out creates the company from the enquiry, copies its details onto empty company fields, and starts a rollout with that company as its home company.</p>
+    <p class="note">Submissions from the enquiry form. Tabs follow the applicant's process. Roll out creates the company from the enquiry, copies its details onto empty company fields, and starts a rollout with that company as its home company.</p>
   </div>
-  {% if rows %}
-    {% for row in rows %}
-      {% with enquiry=row.enquiry %}
-        <section class="console-section" id="enquiry-{{ enquiry.pk }}">
-          <h2>
-            {% if enquiry.logo %}<img class="enquiry-logo" src="{{ enquiry.logo.url }}" alt="{{ enquiry.company }} logo">{% endif %}
-            {{ enquiry.company }}
-            <span class="meta">· {{ enquiry.created_at|date:"j M Y, H:i" }}</span>
-            {% if enquiry.rollout_id %}<span class="badge ok">Rolled out</span>{% endif %}
-          </h2>
-          <div class="detail-grid">
-            {% for field in row.fields %}
-              <div class="item">
-                <div class="k">{{ field.label }} → {{ field.target }}</div>
-                <div class="v">
-                  {% if field.value == "" or field.value == None %}—
-                  {% elif field.kind == "url" %}<a href="{{ field.value }}" target="_blank" rel="noopener noreferrer nofollow">{{ field.value|truncatechars:80 }}</a>
-                  {% else %}{{ field.value|linebreaksbr }}{% endif %}
-                  {% if field.note %}<div class="meta">{{ field.note }}</div>{% endif %}
-                </div>
-              </div>
-            {% endfor %}
-            <div class="item">
-              <div class="k">Logo → Company logo</div>
-              <div class="v">
-                {% if enquiry.logo %}<img class="enquiry-logo" src="{{ enquiry.logo.url }}" alt="">
-                  {% if enquiry.logo_source_url %}<div class="meta">From <a href="{{ enquiry.logo_source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ enquiry.logo_source_url|truncatechars:60 }}</a></div>{% endif %}
-                {% else %}—{% endif %}
-              </div>
-            </div>
-            <div class="item">
-              <div class="k">Lookup</div>
-              <div class="v">
-                {% if enquiry.lookup_status %}<span class="badge {% if enquiry.lookup_status == 'done' %}ok{% elif enquiry.lookup_status == 'failed' %}bad{% else %}warn{% endif %}">{{ enquiry.get_lookup_status_display }}</span>{% else %}Not run{% endif %}
-                {% if enquiry.looked_up_at %}<span class="meta">{{ enquiry.looked_up_at|date:"j M Y, H:i" }}</span>{% endif %}
-                {% if enquiry.lookup_note %}<div class="meta">{{ enquiry.lookup_note }}</div>{% endif %}
-              </div>
-            </div>
-          </div>
-          {% if enquiry.website or enquiry.google_maps_url %}
-            <form class="inline-form" method="post" action="{% url 'enquiries_lookup' enquiry.pk %}">
-              {% csrf_token %}
-              <button class="btn small" type="submit">Look up again</button>
-            </form>
-          {% endif %}
-          {% if enquiry.rollout_id %}
-            <p class="meta">
-              Rolled out {{ enquiry.rolled_out_at|date:"j M Y, H:i" }} as
-              <a href="{% url 'rollouts_detail' enquiry.rollout_id %}">{{ enquiry.rollout.name }}</a>
-              {% if enquiry.rollout.home_company %} · home company
-                <a href="{% url 'companies_detail' enquiry.rollout.home_company_id %}">{{ enquiry.rollout.home_company.brand_name }}</a>{% endif %}
-            </p>
-          {% else %}
-            <form class="inline-form" method="post" action="{% url 'enquiries_roll_out' enquiry.pk %}">
-              {% csrf_token %}
-              <button class="btn small gold" type="submit">Roll out</button>
-            </form>
-          {% endif %}
-        </section>
-      {% endwith %}
+  <nav class="sub-tabs" aria-label="Enquiry status">
+    {% for tab in tabs %}
+      <a href="{{ tab.url }}"{% if tab.active %} class="active" aria-current="page"{% endif %}>{{ tab.label }} <span class="count">{{ tab.count }}</span></a>
     {% endfor %}
+  </nav>
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="list enquiries-table">
+        <thead>
+          <tr>
+            <th>Received</th>
+            <th>Company</th>
+            <th>Contact name</th>
+            <th>Email</th>
+            <th>Website</th>
+            <th>Google share link</th>
+            <th>Registration number</th>
+            <th>Address</th>
+            <th>Location</th>
+            <th>Company size</th>
+            <th>Employees</th>
+            <th>Turnover</th>
+            <th>Type of work</th>
+            <th>Modules</th>
+            <th>What to automate</th>
+            <th>Logo</th>
+            <th>Lookup</th>
+            <th>Status</th>
+            <th>Rolled out</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% with enquiry=row.enquiry %}
+              <tr id="enquiry-{{ enquiry.pk }}">
+                <td>{{ enquiry.created_at|date:"j M Y, H:i" }}</td>
+                <td>{{ enquiry.company }}</td>
+                <td>{{ enquiry.name }}</td>
+                <td>{{ enquiry.email }}</td>
+                <td>{% if enquiry.website %}<a href="{{ enquiry.website }}" target="_blank" rel="noopener noreferrer nofollow">{{ enquiry.website|truncatechars:80 }}</a>{% else %}—{% endif %}</td>
+                <td>
+                  {% if enquiry.google_maps_url %}<a href="{{ enquiry.google_maps_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ enquiry.google_maps_url|truncatechars:80 }}</a>
+                    {% if row.maps_note %}<div class="meta">{{ row.maps_note }}</div>{% endif %}
+                  {% else %}—{% endif %}
+                </td>
+                <td>{% if enquiry.registration_number %}{{ enquiry.registration_number }}{% else %}—{% endif %}</td>
+                <td class="cell-long">{% if enquiry.address %}{{ enquiry.address|linebreaksbr }}{% else %}—{% endif %}</td>
+                <td class="cell-long">{% if enquiry.location %}{{ enquiry.location }}{% else %}—{% endif %}</td>
+                <td>{% if row.company_size %}{{ row.company_size }}{% else %}—{% endif %}</td>
+                <td>{% if enquiry.number_of_employees != None %}{{ enquiry.number_of_employees }}{% else %}—{% endif %}</td>
+                <td>{% if enquiry.company_turnover %}{{ enquiry.company_turnover }}{% else %}—{% endif %}</td>
+                <td class="cell-long">{% if enquiry.type_of_work %}{{ enquiry.type_of_work|linebreaksbr }}{% else %}—{% endif %}</td>
+                <td class="cell-long">{% if row.modules %}{{ row.modules }}{% else %}—{% endif %}</td>
+                <td class="cell-long">{% if enquiry.what_to_automate %}{{ enquiry.what_to_automate|linebreaksbr }}{% else %}—{% endif %}</td>
+                <td>
+                  {% if enquiry.logo %}<img class="enquiry-logo" src="{{ enquiry.logo.url }}" alt="{{ enquiry.company }} logo">
+                    {% if enquiry.logo_source_url %}<div class="meta">From <a href="{{ enquiry.logo_source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ enquiry.logo_source_url|truncatechars:60 }}</a></div>{% endif %}
+                  {% else %}—{% endif %}
+                </td>
+                <td>
+                  {% if enquiry.lookup_status %}<span class="badge {% if enquiry.lookup_status == 'done' %}ok{% elif enquiry.lookup_status == 'failed' %}bad{% else %}warn{% endif %}">{{ enquiry.get_lookup_status_display }}</span>{% else %}Not run{% endif %}
+                  {% if enquiry.looked_up_at %}<div class="meta">{{ enquiry.looked_up_at|date:"j M Y, H:i" }}</div>{% endif %}
+                  {% if enquiry.lookup_note %}<div class="meta">{{ enquiry.lookup_note }}</div>{% endif %}
+                  {% if enquiry.website or enquiry.google_maps_url %}
+                    <form class="inline-form" method="post" action="{% url 'enquiries_lookup' enquiry.pk %}">
+                      {% csrf_token %}
+                      <button class="btn small" type="submit">Look up again</button>
+                    </form>
+                  {% endif %}
+                </td>
+                <td>
+                  <form class="inline-form" method="post" action="{% url 'enquiries_status' enquiry.pk %}">
+                    {% csrf_token %}
+                    <select name="process_status" aria-label="Status" onchange="this.form.submit()">
+                      {% for value, label in process_status_choices %}
+                        <option value="{{ value }}"{% if enquiry.process_status == value %} selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </form>
+                </td>
+                <td>
+                  {% if enquiry.rollout_id %}
+                    <span class="badge ok">Rolled out</span>
+                    <div class="meta">{{ enquiry.rolled_out_at|date:"j M Y, H:i" }}</div>
+                    <div><a href="{% url 'rollouts_detail' enquiry.rollout_id %}">{{ enquiry.rollout.name }}</a></div>
+                    {% if enquiry.rollout.home_company %}
+                      <div class="meta">home company <a href="{% url 'companies_detail' enquiry.rollout.home_company_id %}">{{ enquiry.rollout.home_company.brand_name }}</a></div>
+                    {% endif %}
+                  {% else %}—{% endif %}
+                </td>
+                <td class="actions">
+                  {% if enquiry.rollout_id %}
+                    <a href="{% url 'rollouts_detail' enquiry.rollout_id %}">{{ enquiry.rollout.name }}</a>
+                  {% else %}
+                    <form class="inline-form" method="post" action="{% url 'enquiries_roll_out' enquiry.pk %}">
+                      {% csrf_token %}
+                      <button class="btn small gold" type="submit">Roll out</button>
+                    </form>
+                  {% endif %}
+                  <form class="inline-form" method="post" action="{% url 'enquiries_delete' enquiry.pk %}" onsubmit="return confirm('Delete this enquiry?');">
+                    {% csrf_token %}
+                    <button class="btn small quiet" type="submit">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   {% else %}
-    <p class="empty">No enquiries yet.</p>
+    <p class="empty">No enquiries in this status.</p>
   {% endif %}
 {% endblock %}

@@ -870,34 +870,55 @@ ENQUIRY_FIELDS = [
 def enquiries_list(request):
     """Enquiry form submissions. Administrators only, like Clients and Users."""
     _require_admin(request)
+    allowed = {key for key, _ in ProjectApplication.PROCESS_STATUS_CHOICES}
+    current_status = request.GET.get("status") or ProjectApplication.STATUS_ENQUIRY
+    if current_status not in allowed:
+        current_status = ProjectApplication.STATUS_ENQUIRY
+    counts = {
+        row["process_status"]: row["n"]
+        for row in ProjectApplication.objects.values("process_status").annotate(n=Count("id"))
+    }
+    tabs = [
+        {
+            "value": value,
+            "label": label,
+            "count": counts.get(value, 0),
+            "url": reverse("enquiries") + f"?status={value}",
+            "active": value == current_status,
+        }
+        for value, label in ProjectApplication.PROCESS_STATUS_CHOICES
+    ]
     module_labels = dict(ProjectApplication.MODULE_CHOICES)
     size_labels = dict(ProjectApplication.COMPANY_SIZE_CHOICES)
     rows = []
-    for enquiry in ProjectApplication.objects.select_related("rollout", "rollout__home_company"):
-        values = {key: getattr(enquiry, key) for key, *_ in ENQUIRY_FIELDS}
-        values["company_size"] = size_labels.get(enquiry.company_size, enquiry.company_size)
-        values["modules"] = ", ".join(module_labels.get(m, str(m)) for m in (enquiry.modules or []))
-        if enquiry.google_maps_url and enquiry.google_maps_source:
-            values["google_maps_url_note"] = enquiry.get_google_maps_source_display()
+    enquiries = ProjectApplication.objects.filter(process_status=current_status).select_related(
+        "rollout", "rollout__home_company"
+    )
+    for enquiry in enquiries:
         rows.append(
             {
                 "enquiry": enquiry,
-                "fields": [
-                    {
-                        "label": label,
-                        "value": values[key],
-                        "target": target,
-                        "kind": kind,
-                        "note": values.get(f"{key}_note", ""),
-                    }
-                    for key, label, target, kind in ENQUIRY_FIELDS
-                ],
+                "company_size": size_labels.get(enquiry.company_size, enquiry.company_size) or "",
+                "modules": ", ".join(
+                    module_labels.get(m, str(m)) for m in (enquiry.modules or [])
+                ),
+                "maps_note": (
+                    enquiry.get_google_maps_source_display()
+                    if enquiry.google_maps_url and enquiry.google_maps_source
+                    else ""
+                ),
             }
         )
     return render(
         request,
         "console/enquiries_list.html",
-        {"rows": rows, "nav_section": "enquiries"},
+        {
+            "rows": rows,
+            "tabs": tabs,
+            "current_status": current_status,
+            "process_status_choices": ProjectApplication.PROCESS_STATUS_CHOICES,
+            "nav_section": "enquiries",
+        },
     )
 
 
@@ -915,7 +936,9 @@ def enquiries_lookup(request, pk):
     if enquiry.lookup_note:
         text += f" {enquiry.lookup_note}"
     messages.info(request, text)
-    return redirect(reverse("enquiries") + f"#enquiry-{enquiry.pk}")
+    return redirect(
+        reverse("enquiries") + f"?status={enquiry.process_status}#enquiry-{enquiry.pk}"
+    )
 
 
 @login_required
@@ -948,6 +971,55 @@ def enquiries_roll_out(request, pk):
         text += " Existing company values were kept for: " + ", ".join(details["kept"]) + "."
     messages.success(request, text)
     return redirect("rollouts_detail", pk=details["rollout"].pk)
+
+
+@login_required
+@require_POST
+def enquiries_status(request, pk):
+    """Move an enquiry to another process-status tab. Administrators only."""
+    _require_admin(request)
+    enquiry = get_object_or_404(ProjectApplication, pk=pk)
+    new_status = request.POST.get("process_status", "")
+    labels = dict(ProjectApplication.PROCESS_STATUS_CHOICES)
+    if new_status not in labels:
+        messages.error(request, "That is not a valid enquiry status.")
+        return redirect("enquiries")
+    if enquiry.process_status != new_status:
+        old_status = enquiry.process_status
+        with transaction.atomic():
+            enquiry.process_status = new_status
+            enquiry.save(update_fields=["process_status"])
+            record_admin_change(
+                request.user,
+                [
+                    _change(
+                        "enquiry",
+                        enquiry,
+                        "update",
+                        {"process_status": {"from": old_status, "to": new_status}},
+                    )
+                ],
+                [],
+            )
+        messages.success(request, f"{enquiry.company} moved to {labels[new_status]}.")
+    return redirect(reverse("enquiries") + f"?status={new_status}")
+
+
+@login_required
+@require_POST
+def enquiries_delete(request, pk):
+    """Delete only the enquiry row. A linked rollout, company or client is left in place."""
+    _require_admin(request)
+    enquiry = get_object_or_404(ProjectApplication, pk=pk)
+    company_name = enquiry.company
+    status = enquiry.process_status
+    with transaction.atomic():
+        record_admin_change(request.user, [_change("enquiry", enquiry, "delete")], [])
+        enquiry.delete()
+    messages.success(request, f"Enquiry from {company_name} deleted.")
+    if status in dict(ProjectApplication.PROCESS_STATUS_CHOICES):
+        return redirect(reverse("enquiries") + f"?status={status}")
+    return redirect("enquiries")
 
 
 # ------------------------------------------------------------------ connectors

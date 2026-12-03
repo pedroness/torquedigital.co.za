@@ -20,7 +20,11 @@
   .form-row select { max-width: 100%; }
   .inline-form { display: inline; margin: 0; }
   .btn.small { padding: 4px 10px; font-size: 12px; height: auto; min-height: 0; }
-  .sub-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
+  .sub-tabs { display: flex; gap: 4px; margin: 0 0 16px; flex-wrap: wrap; border-bottom: 1px solid #ebecf0; }
+  .sub-tabs a { display: inline-block; padding: 8px 14px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 13px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .sub-tabs a:hover { color: var(--navy); }
+  .sub-tabs a.active { color: var(--navy); border-bottom-color: var(--gold); }
+  .sub-tabs .count { font-weight: 500; color: var(--muted); }
   .judgment { font-size: 12px; }
   details.logs summary { cursor: pointer; color: var(--navy); font-weight: 600; }
 </style>

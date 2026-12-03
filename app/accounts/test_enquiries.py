@@ -119,11 +119,12 @@ class EnquiryRolloutTests(TestCase):
 
     def test_rolled_out_enquiry_shows_status_and_link_instead_of_button(self):
         self.post_roll_out()
-        html = self.client.get(reverse("enquiries")).content.decode()
+        html = self.client.get(reverse("enquiries") + "?status=rolled_out").content.decode()
         rollout = Rollout.objects.get()
         self.assertIn("Rolled out", html)
         self.assertIn(reverse("rollouts_detail", args=[rollout.pk]), html)
         self.assertNotIn(">Roll out</button>", html)
+        self.assertIn(">Delete</button>", html)
 
     def test_existing_company_is_reused_and_only_empty_fields_filled(self):
         existing = Company.objects.create(
@@ -166,3 +167,140 @@ class EnquiryRolloutTests(TestCase):
         for name in ("contact_name", "contact_email", "company_size", "number_of_employees",
                      "company_turnover", "type_of_work", "modules", "what_to_automate"):
             self.assertContains(response, f'name="{name}"')
+
+
+    def _last_cell(self, html, enquiry=None):
+        enquiry = enquiry or self.enquiry
+        start = html.find(f'id="enquiry-{enquiry.pk}"')
+        self.assertNotEqual(start, -1)
+        row = html[start:html.find("</tr>", start)]
+        cells = row.split("<td")
+        return "<td" + cells[-1]
+
+    def test_list_is_a_table_with_one_row_per_enquiry(self):
+        other = ProjectApplication.objects.create(
+            name="Sipho", email="sipho@other.example", company="Other Co",
+            company_size="1-10", what_to_automate="Rostering",
+        )
+        self.client.login(username="boss", password="torque-test-pass-123")
+        html = self.client.get(reverse("enquiries")).content.decode()
+        self.assertIn('<div class="table-wrap">', html)
+        self.assertIn('<table class="list', html)
+        self.assertIn(f'id="enquiry-{self.enquiry.pk}"', html)
+        self.assertIn(f'id="enquiry-{other.pk}"', html)
+        self.assertEqual(html.count("<tbody>"), 1)
+        self.assertEqual(html.count('id="enquiry-'), 2)
+
+    def test_roll_out_and_delete_are_in_the_last_column(self):
+        self.client.login(username="boss", password="torque-test-pass-123")
+        html = self.client.get(reverse("enquiries")).content.decode()
+        last = self._last_cell(html)
+        self.assertIn(">Roll out</button>", last)
+        self.assertIn(">Delete</button>", last)
+        self.assertIn("Delete this enquiry?", last)
+        self.assertIn(reverse("enquiries_delete", args=[self.enquiry.pk]), last)
+        self.assertIn(reverse("enquiries_roll_out", args=[self.enquiry.pk]), last)
+        self.assertNotIn("Look up again", last)
+        self.assertIn('<td class="actions">', last)
+
+    def test_delete_removes_enquiry_and_leaves_rollout_and_company(self):
+        self.post_roll_out()
+        rollout = Rollout.objects.get()
+        company = Company.objects.get()
+        page = self.client.get(reverse("enquiries") + "?status=rolled_out")
+        token = page.context["csrf_token"]
+        response = self.client.post(
+            reverse("enquiries_delete", args=[self.enquiry.pk]),
+            {"csrfmiddlewaretoken": str(token)},
+        )
+        self.assertRedirects(response, reverse("enquiries") + "?status=rolled_out")
+        self.assertFalse(ProjectApplication.objects.filter(pk=self.enquiry.pk).exists())
+        self.assertEqual(Rollout.objects.get().pk, rollout.pk)
+        self.assertEqual(Company.objects.get().pk, company.pk)
+        deletes = [
+            c for c in AdminChange.objects.all()
+            if c.changes and c.changes[0].get("model") == "enquiry" and c.changes[0].get("action") == "delete"
+        ]
+        self.assertEqual(len(deletes), 1)
+
+    def test_non_admin_cannot_delete(self):
+        self.client.login(username="viewer", password="torque-test-pass-123")
+        response = self.client.post(reverse("enquiries_delete", args=[self.enquiry.pk]))
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(ProjectApplication.objects.filter(pk=self.enquiry.pk).exists())
+
+    def test_get_on_delete_is_not_allowed(self):
+        self.client.login(username="boss", password="torque-test-pass-123")
+        response = self.client.get(reverse("enquiries_delete", args=[self.enquiry.pk]))
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(ProjectApplication.objects.filter(pk=self.enquiry.pk).exists())
+
+    def test_new_enquiry_defaults_to_enquiry(self):
+        self.assertEqual(self.enquiry.process_status, ProjectApplication.STATUS_ENQUIRY)
+        self.client.login(username="boss", password="torque-test-pass-123")
+        html = self.client.get(reverse("enquiries")).content.decode()
+        for label in ("Enquiry", "Assessment", "Tailored quote", "Rolled out"):
+            self.assertIn(label, html)
+        self.assertIn("Acme Plumbing", html)
+        self.assertIn("?status=enquiry", html)
+
+    def test_tabs_filter_by_process_status(self):
+        other = ProjectApplication.objects.create(
+            name="Sipho", email="sipho@other.example", company="Other Co",
+            company_size="1-10", what_to_automate="Rostering",
+            process_status=ProjectApplication.STATUS_ASSESSMENT,
+        )
+        self.client.login(username="boss", password="torque-test-pass-123")
+        apply_html = self.client.get(reverse("enquiries")).content.decode()
+        self.assertIn("Acme Plumbing", apply_html)
+        self.assertNotIn("Other Co", apply_html)
+        assessment_html = self.client.get(reverse("enquiries") + "?status=assessment").content.decode()
+        self.assertIn("Other Co", assessment_html)
+        self.assertNotIn("Acme Plumbing", assessment_html)
+        self.assertIn(f'id="enquiry-{other.pk}"', assessment_html)
+
+    def test_dropdown_changes_process_status(self):
+        self.client.login(username="boss", password="torque-test-pass-123")
+        page = self.client.get(reverse("enquiries"))
+        token = page.context["csrf_token"]
+        response = self.client.post(
+            reverse("enquiries_status", args=[self.enquiry.pk]),
+            {"csrfmiddlewaretoken": str(token), "process_status": "assessment"},
+        )
+        self.assertRedirects(response, reverse("enquiries") + "?status=assessment")
+        self.enquiry.refresh_from_db()
+        self.assertEqual(self.enquiry.process_status, ProjectApplication.STATUS_ASSESSMENT)
+        html = self.client.get(reverse("enquiries") + "?status=assessment").content.decode()
+        self.assertIn("Acme Plumbing", html)
+        self.assertNotIn("Acme Plumbing", self.client.get(reverse("enquiries")).content.decode())
+        change = AdminChange.objects.latest("pk")
+        self.assertEqual(change.changes[0]["fields"]["process_status"]["to"], "assessment")
+
+    def test_roll_out_sets_process_status_to_rolled_out(self):
+        self.post_roll_out()
+        self.enquiry.refresh_from_db()
+        self.assertEqual(self.enquiry.process_status, ProjectApplication.STATUS_ROLLED_OUT)
+        marker = f'id="enquiry-{self.enquiry.pk}"'
+        apply_html = self.client.get(reverse("enquiries")).content.decode()
+        self.assertNotIn(marker, apply_html)
+        rolled_html = self.client.get(reverse("enquiries") + "?status=rolled_out").content.decode()
+        self.assertIn(marker, rolled_html)
+        self.assertIn("Acme Plumbing", rolled_html)
+        self.assertIn(reverse("rollouts_detail", args=[Rollout.objects.get().pk]), rolled_html)
+
+    def test_non_admin_cannot_change_status(self):
+        self.client.login(username="viewer", password="torque-test-pass-123")
+        response = self.client.post(
+            reverse("enquiries_status", args=[self.enquiry.pk]),
+            {"process_status": "assessment"},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.enquiry.refresh_from_db()
+        self.assertEqual(self.enquiry.process_status, ProjectApplication.STATUS_ENQUIRY)
+
+    def test_get_on_status_is_not_allowed(self):
+        self.client.login(username="boss", password="torque-test-pass-123")
+        response = self.client.get(reverse("enquiries_status", args=[self.enquiry.pk]))
+        self.assertEqual(response.status_code, 405)
+        self.enquiry.refresh_from_db()
+        self.assertEqual(self.enquiry.process_status, ProjectApplication.STATUS_ENQUIRY)

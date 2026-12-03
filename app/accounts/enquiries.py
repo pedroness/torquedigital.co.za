@@ -203,7 +203,8 @@ def roll_out_enquiry(enquiry_pk, admin_user):
         )
         enquiry.rollout = rollout
         enquiry.rolled_out_at = timezone.now()
-        enquiry.save(update_fields=["rollout", "rolled_out_at"])
+        enquiry.process_status = ProjectApplication.STATUS_ROLLED_OUT
+        enquiry.save(update_fields=["rollout", "rolled_out_at", "process_status"])
 
         changes = [
             _change(

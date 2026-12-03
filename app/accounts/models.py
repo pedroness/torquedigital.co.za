@@ -58,6 +58,17 @@ class ProjectApplication(models.Model):
         (MODULE_EMAIL_ADMIN, "Email & admin automation"),
         (MODULE_ADD_ONS, "Optional add-ons"),
     ]
+    # Process starts as Enquiry. Later stages follow the confirmation email, plus Rolled out.
+    STATUS_ENQUIRY = "enquiry"
+    STATUS_ASSESSMENT = "assessment"
+    STATUS_TAILORED_QUOTE = "tailored_quote"
+    STATUS_ROLLED_OUT = "rolled_out"
+    PROCESS_STATUS_CHOICES = [
+        (STATUS_ENQUIRY, "Enquiry"),
+        (STATUS_ASSESSMENT, "Assessment"),
+        (STATUS_TAILORED_QUOTE, "Tailored quote"),
+        (STATUS_ROLLED_OUT, "Rolled out"),
+    ]
 
     name = models.CharField(max_length=200)
     email = models.EmailField()
@@ -105,6 +116,11 @@ class ProjectApplication(models.Model):
         related_name="enquiries",
     )
     rolled_out_at = models.DateTimeField(null=True, blank=True)
+    process_status = models.CharField(
+        max_length=32,
+        choices=PROCESS_STATUS_CHOICES,
+        default=STATUS_ENQUIRY,
+    )
 
     class Meta:
         ordering = ["-created_at"]
