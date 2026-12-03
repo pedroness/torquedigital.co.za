@@ -1,5 +1,8 @@
+from unittest.mock import patch
+
 from django.contrib.auth.models import Group, User
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .captcha import CAPTCHA_ERROR, SESSION_ANSWER_KEY, SESSION_QUESTION_KEY
@@ -399,6 +402,56 @@ class ProjectApplicationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(ProjectApplication.objects.count(), 0)
         self.assertContains(response, CAPTCHA_ERROR)
+
+    @override_settings(APPLICATION_NOTIFY_EMAIL="hello@torquedigital.co.za")
+    def test_application_sends_notification_and_confirmation_emails(self):
+        response = post_with_captcha(self.client, reverse("home"), self._payload())
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(len(mail.outbox), 2)
+
+        notify = next(message for message in mail.outbox if "hello@torquedigital.co.za" in message.to)
+        confirm = next(message for message in mail.outbox if "alex@example.com" in message.to)
+
+        application = ProjectApplication.objects.get(email="alex@example.com")
+        admin_url = (
+            f"/admin/accounts/projectapplication/{application.pk}/change/"
+        )
+
+        self.assertEqual(notify.to, ["hello@torquedigital.co.za"])
+        self.assertEqual(notify.subject, "New quote application: Buyer Co (11–50)")
+        self.assertEqual(notify.reply_to, ["alex@example.com"])
+        self.assertIn("Alex Buyer", notify.body)
+        self.assertIn("alex@example.com", notify.body)
+        self.assertIn("Buyer Co", notify.body)
+        self.assertIn("11–50", notify.body)
+        self.assertIn("AI team setup", notify.body)
+        self.assertIn("Connectors & automations", notify.body)
+        self.assertIn("Inbox triage and invoicing", notify.body)
+        self.assertIn(admin_url, notify.body)
+        self.assertTrue(notify.alternatives)
+        html = notify.alternatives[0][0]
+        self.assertEqual(notify.alternatives[0][1], "text/html")
+        self.assertIn("Alex Buyer", html)
+        self.assertIn(admin_url, html)
+
+        self.assertEqual(confirm.to, ["alex@example.com"])
+        self.assertIn("Thanks, we received your application", confirm.body)
+        self.assertIn("tailored quote", confirm.body)
+        self.assertTrue(confirm.alternatives)
+        self.assertEqual(confirm.alternatives[0][1], "text/html")
+        self.assertIn("Thanks, we received your application", confirm.alternatives[0][0])
+
+    def test_application_still_saves_when_email_send_fails(self):
+        with patch(
+            "accounts.emails.EmailMultiAlternatives.send",
+            side_effect=OSError("smtp down"),
+        ):
+            response = post_with_captcha(self.client, reverse("home"), self._payload())
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/#apply")
+        self.assertEqual(ProjectApplication.objects.count(), 1)
+        follow = self.client.get(reverse("home"))
+        self.assertContains(follow, "Thank you. We have received your application")
 
 
 class PublicLegalPageTests(TestCase):

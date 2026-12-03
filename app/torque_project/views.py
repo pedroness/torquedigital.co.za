@@ -3,6 +3,7 @@ from django.shortcuts import redirect, render
 from django.views.generic import TemplateView
 
 from accounts.captcha import issue_captcha, refresh_captcha_on_form
+from accounts.emails import send_application_emails
 from accounts.forms import ProjectApplicationForm
 
 
@@ -88,7 +89,8 @@ def home(request):
     if request.method == "POST":
         form = ProjectApplicationForm(request.POST, request=request)
         if form.is_valid():
-            form.save()
+            application = form.save()
+            send_application_emails(application)
             request.session["application_thanks"] = True
             return redirect("/#apply")
         refresh_captcha_on_form(form, request)

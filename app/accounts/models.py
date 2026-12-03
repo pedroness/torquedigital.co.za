@@ -66,3 +66,48 @@ class ProjectApplication(models.Model):
 
     def __str__(self):
         return f"{self.name} · {self.company}"
+
+
+class SmtpConfig(models.Model):
+    """Singleton (pk=1) holding SMTP settings pushed in through the webhook.
+
+    The password is stored Fernet-encrypted; see accounts/smtp_crypto.py.
+    """
+
+    host = models.CharField(max_length=255, blank=True)
+    port = models.PositiveIntegerField(default=587)
+    username = models.CharField(max_length=255, blank=True)
+    password_encrypted = models.TextField(blank=True)
+    use_tls = models.BooleanField(default=True)
+    use_ssl = models.BooleanField(default=False)
+    from_email = models.CharField(max_length=255, blank=True)
+    notify_email = models.EmailField(blank=True)
+    timeout = models.PositiveIntegerField(default=10)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by_source = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        verbose_name = "SMTP configuration"
+        verbose_name_plural = "SMTP configuration"
+
+    def __str__(self):
+        return f"SMTP configuration ({self.host or 'not configured'})"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        """Return the singleton row, or None if it was never created."""
+        return cls.objects.filter(pk=1).first()
+
+    @classmethod
+    def active(cls):
+        """Return the row only if it has a host, i.e. it should be used."""
+        row = cls.load()
+        return row if row and row.host else None
+
+    @property
+    def password_set(self):
+        return bool(self.password_encrypted)

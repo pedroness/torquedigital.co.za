@@ -147,12 +147,14 @@ def _env_int(name, default):
 
 
 # Console email in local/DEBUG so reset links print in the web logs.
-# SMTP settings come from the environment and are used when DEBUG is off.
+# When DEBUG is off, accounts.mail_backend.DbSmtpEmailBackend sends mail with the
+# SMTP settings saved through the webhook (/api/config/smtp/), falling back to
+# the EMAIL_* environment variables below when none are saved.
 EMAIL_BACKEND = os.getenv(
     "EMAIL_BACKEND",
     "django.core.mail.backends.console.EmailBackend"
     if DEBUG
-    else "django.core.mail.backends.smtp.EmailBackend",
+    else "accounts.mail_backend.DbSmtpEmailBackend",
 )
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 EMAIL_PORT = _env_int("EMAIL_PORT", 587)
@@ -160,7 +162,13 @@ EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "").strip().lower() in ("1", "true", "yes")
 EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "").strip().lower() in ("1", "true", "yes")
+EMAIL_TIMEOUT = _env_int("EMAIL_TIMEOUT", 10)
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Torque Digital <noreply@torquedigital.co.za>")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+APPLICATION_NOTIFY_EMAIL = (
+    os.getenv("APPLICATION_NOTIFY_EMAIL", "hello@torquedigital.co.za").strip()
+    or "hello@torquedigital.co.za"
+)
 
 LOGIN_REDIRECT_URL = "rollouts"
 LOGOUT_REDIRECT_URL = "login"
