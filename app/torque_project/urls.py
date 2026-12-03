@@ -22,6 +22,26 @@ urlpatterns = [
     path("rollouts/", console_views.rollouts_list, name="rollouts"),
     path("rollouts/new/", console_views.rollouts_create, name="rollouts_create"),
     path("rollouts/<uuid:pk>/", console_views.rollouts_detail, name="rollouts_detail"),
+    path(
+        "rollouts/<uuid:pk>/save-template/",
+        console_views.rollouts_save_template,
+        name="rollouts_save_template",
+    ),
+    path(
+        "rollouts/templates/<uuid:pk>/",
+        console_views.rollout_templates_detail,
+        name="rollout_templates_detail",
+    ),
+    path(
+        "rollouts/templates/<uuid:pk>/use/",
+        console_views.rollout_templates_use,
+        name="rollout_templates_use",
+    ),
+    path(
+        "rollouts/templates/<uuid:pk>/delete/",
+        console_views.rollout_templates_delete,
+        name="rollout_templates_delete",
+    ),
     path("agents/", console_views.agents_list, name="agents"),
     path("agents/new/", console_views.agents_create, name="agents_create"),
     path("agents/<uuid:pk>/", console_views.agents_detail, name="agents_detail"),

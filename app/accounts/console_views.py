@@ -15,6 +15,7 @@ from django.db import transaction
 from django.db.models import Count, OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -36,7 +37,9 @@ from .console_forms import (
     CompanyForm,
     ConnectorForm,
     RolloutForm,
+    SaveRolloutTemplateForm,
     ServiceAccessForm,
+    UseRolloutTemplateForm,
     WorkflowActionForm,
     WorkflowForm,
 )
@@ -52,10 +55,12 @@ from .models import (
     ProjectApplication,
     Rollout,
     RolloutHistory,
+    RolloutTemplate,
     Workflow,
     WorkflowAction,
 )
 from .permissions import is_admin_user
+from .rollout_templates import create_rollout_from_template, save_rollout_as_template
 from .runner import trigger_inception
 
 # Vault references are not secrets, but change records keep them out anyway.
@@ -136,10 +141,14 @@ def rollouts_list(request):
         latest_status=Subquery(latest.values("status")[:1]),
         latest_started=Subquery(latest.values("started_at")[:1]),
     )
+    templates = RolloutTemplate.objects.select_related("source_rollout").annotate(
+        company_count=Count("company_slots", distinct=True),
+        agent_count=Count("agent_slots", distinct=True),
+    )
     return render(
         request,
         "console/rollouts_list.html",
-        {"rollouts": rollouts, "nav_section": "rollouts"},
+        {"rollouts": rollouts, "templates": templates, "nav_section": "rollouts"},
     )
 
 
@@ -203,6 +212,132 @@ def rollouts_detail(request, pk):
             "nav_section": "rollouts",
         },
     )
+
+
+# ------------------------------------------------------------ rollout templates
+
+@login_required
+def rollouts_save_template(request, pk):
+    """Save a rollout's setup as a white-labelled rollout template. Administrators only."""
+    _require_admin(request)
+    rollout = get_object_or_404(Rollout, pk=pk)
+    form = SaveRolloutTemplateForm(request.POST or None, initial={"name": rollout.name})
+    if request.method == "POST" and form.is_valid():
+        template = save_rollout_as_template(
+            rollout, form.cleaned_data["name"], request.user, form.cleaned_data["description"]
+        )
+        messages.success(
+            request,
+            f"Template {template.name} saved from rollout {rollout.name}: "
+            f"{template.company_slots.count()} companies, {template.agent_slots.count()} agents.",
+        )
+        return redirect("rollout_templates_detail", pk=template.pk)
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": f"Save {rollout.name} as a template",
+            "lede": (
+                "Keeps this rollout's companies, agents, agent types, workflows, company links and service "
+                "access, with names stored as labels you replace when you use the template. API tokens, "
+                "webhooks, credential references, clients, contact details and run history are not saved. "
+                "The rollout itself is not changed."
+            ),
+            "submit_label": "Save template",
+            "back_url": "rollouts_detail",
+            "back_arg": rollout.pk,
+            "back_label": "Back to rollout",
+            "nav_section": "rollouts",
+        },
+    )
+
+
+@login_required
+def rollout_templates_detail(request, pk):
+    template = get_object_or_404(RolloutTemplate.objects.select_related("source_rollout"), pk=pk)
+    company_slots = list(template.company_slots.all())
+    agent_slots = list(
+        template.agent_slots.select_related("agent_type").prefetch_related(
+            "company_links__company_slot", "workflow_links__workflow", "service_access__service",
+            "service_access__company_slot",
+        )
+    )
+    return render(
+        request,
+        "console/rollout_template_detail.html",
+        {
+            "template": template,
+            "company_slots": [
+                (slot, json.dumps(slot.settings, indent=2, ensure_ascii=False)) for slot in company_slots
+            ],
+            "agent_slots": agent_slots,
+            "nav_section": "rollouts",
+        },
+    )
+
+
+@login_required
+def rollout_templates_use(request, pk):
+    """Create a new rollout, companies and agents from a template. Administrators only."""
+    _require_admin(request)
+    template = get_object_or_404(RolloutTemplate, pk=pk)
+    form = UseRolloutTemplateForm(request.POST or None, template=template, today=timezone.localdate())
+    if request.method == "POST" and form.is_valid():
+        rollout, agents, versions = create_rollout_from_template(
+            template,
+            name=form.cleaned_data["rollout_name"].strip(),
+            date=form.cleaned_data["date"],
+            company_names=form.company_names(),
+            agent_names=form.agent_names(),
+            admin_user=request.user,
+            replace_labels=form.cleaned_data["replace_labels"],
+        )
+        messages.success(
+            request,
+            f"Rollout {rollout.name} created from template {template.name} with "
+            f"{len(form.company_slots)} new companies and {len(agents)} new agents.",
+        )
+        if agents:
+            users = ", ".join(a.user.get_username() for a in agents)
+            messages.info(request, f"Django users created in the agent role: {users}.")
+        _versioned_message(request, f"Rollout {rollout.name}", versions)
+        return redirect("rollouts_detail", pk=rollout.pk)
+    return render(
+        request,
+        "console/form.html",
+        {
+            "form": form,
+            "heading": f"Use template {template.name}",
+            "lede": (
+                "Creates a new rollout with new companies and new agents under the names you give here. Agent "
+                "types, workflows, company links and service access are recreated as in the template. Service "
+                "access has no credentials: add them per agent afterwards. The template is not changed."
+            ),
+            "submit_label": "Create rollout",
+            "back_url": "rollout_templates_detail",
+            "back_arg": template.pk,
+            "back_label": "Back to template",
+            "nav_section": "rollouts",
+        },
+    )
+
+
+@login_required
+@require_POST
+def rollout_templates_delete(request, pk):
+    _require_admin(request)
+    template = get_object_or_404(RolloutTemplate, pk=pk)
+    name = template.name
+    with transaction.atomic():
+        record_admin_change(
+            request.user,
+            [{"model": "rollout_template", "id": str(template.pk), "label": name, "action": "delete"}],
+            [],
+        )
+        template.delete()
+    messages.success(request, f"Template {name} deleted. Rollouts created from it are not affected.")
+    return redirect("rollouts")
 
 
 # ---------------------------------------------------------------------- agents

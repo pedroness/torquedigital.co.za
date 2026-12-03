@@ -865,3 +865,129 @@ class ActionRun(ConsoleRecord):
     def save(self, *args, **kwargs):
         self._check()
         super().save(*args, **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# Rollout templates (see accounts/rollout_templates.py).
+#
+# A white-labelled snapshot of a rollout's setup: its companies, its agents
+# with their agent types, and the company, workflow and service-access links
+# between them. Names are kept as labels that are replaced when a new rollout
+# is created from the template. The shared catalog (AgentType, Workflow,
+# Service, Connector) is referenced, never copied. No credentials, client
+# links, contact details or execution history are stored here.
+# ---------------------------------------------------------------------------
+
+
+class RolloutTemplate(ConsoleRecord):
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    rollout_label = models.CharField(
+        max_length=200, blank=True, help_text="The source rollout's name, replaced when the template is used."
+    )
+    source_rollout = models.ForeignKey(
+        Rollout, null=True, blank=True, on_delete=models.SET_NULL, related_name="templates"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="rollout_templates",
+    )
+    created = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["name", "-created"]
+
+    def __str__(self):
+        return self.name
+
+
+class RolloutTemplateCompany(ConsoleRecord):
+    template = models.ForeignKey(RolloutTemplate, on_delete=models.CASCADE, related_name="company_slots")
+    position = models.PositiveIntegerField(default=0)
+    label = models.CharField(max_length=255, help_text="The original brand name; replaced when the template is used.")
+    legal_name_label = models.CharField(max_length=255, blank=True)
+    settings = models.JSONField(default=dict, blank=True)
+    is_home = models.BooleanField(default=False, help_text="The rollout's home company.")
+
+    class Meta:
+        ordering = ["template", "position"]
+        verbose_name = "rollout template company"
+
+    def __str__(self):
+        return f"{self.template} · {self.label}"
+
+
+class RolloutTemplateAgent(ConsoleRecord):
+    template = models.ForeignKey(RolloutTemplate, on_delete=models.CASCADE, related_name="agent_slots")
+    position = models.PositiveIntegerField(default=0)
+    label = models.CharField(max_length=200, help_text="The original agent name; replaced when the template is used.")
+    title = models.CharField(max_length=200)
+    role = models.CharField(max_length=200)
+    job_specification = models.TextField(blank=True)
+    implementation_plan = models.TextField(blank=True)
+    voice = models.CharField(max_length=200, blank=True)
+    agent_type = models.ForeignKey(
+        AgentType, on_delete=models.PROTECT, null=True, blank=True, related_name="template_slots"
+    )
+
+    class Meta:
+        ordering = ["template", "position"]
+        verbose_name = "rollout template agent"
+
+    def __str__(self):
+        return f"{self.template} · {self.label}"
+
+
+class RolloutTemplateAgentCompany(models.Model):
+    agent_slot = models.ForeignKey(RolloutTemplateAgent, on_delete=models.CASCADE, related_name="company_links")
+    company_slot = models.ForeignKey(RolloutTemplateCompany, on_delete=models.CASCADE, related_name="agent_links")
+    is_home_company = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "rollout template agent company"
+        constraints = [
+            models.UniqueConstraint(fields=["agent_slot", "company_slot"], name="uq_tpl_agent_company"),
+            models.UniqueConstraint(
+                fields=["agent_slot"], condition=Q(is_home_company=True), name="uq_tpl_agent_home_company"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.agent_slot.label} → {self.company_slot.label}"
+
+
+class RolloutTemplateAgentWorkflow(models.Model):
+    agent_slot = models.ForeignKey(RolloutTemplateAgent, on_delete=models.CASCADE, related_name="workflow_links")
+    workflow = models.ForeignKey(Workflow, on_delete=models.CASCADE, related_name="template_links")
+    can_alter = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "rollout template agent workflow"
+        constraints = [
+            models.UniqueConstraint(fields=["agent_slot", "workflow"], name="uq_tpl_agent_workflow"),
+        ]
+
+    def __str__(self):
+        return f"{self.agent_slot.label} → {self.workflow}"
+
+
+class RolloutTemplateServiceAccess(ConsoleRecord):
+    """The shape of an agent's service access. Never holds a credential reference."""
+
+    agent_slot = models.ForeignKey(RolloutTemplateAgent, on_delete=models.CASCADE, related_name="service_access")
+    service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="template_grants")
+    company_slot = models.ForeignKey(
+        RolloutTemplateCompany, on_delete=models.CASCADE, null=True, blank=True, related_name="service_grants"
+    )
+    allowed_operations = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["service__name"]
+        verbose_name_plural = "rollout template service access"
+
+    def __str__(self):
+        scope = self.company_slot.label if self.company_slot_id else "shared"
+        return f"{self.agent_slot.label} · {self.service} · {scope}"

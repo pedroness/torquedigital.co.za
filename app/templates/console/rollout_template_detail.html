@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ template.name }} · Rollout templates · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>{{ template.name }}</h1>
+    <p class="note">Rollout template · saved {{ template.created|date:"j M Y, H:i" }}
+      · from {% if template.source_rollout %}<a href="{% url 'rollouts_detail' template.source_rollout_id %}">{{ template.source_rollout.name }}</a>{% else %}{{ template.rollout_label|default:"a deleted rollout" }}{% endif %}
+      · <a href="{% url 'rollouts' %}">All rollouts</a></p>
+    {% if template.description %}<p class="note">{{ template.description|linebreaksbr }}</p>{% endif %}
+  </div>
+  {% if is_admin %}
+    <div class="toolbar">
+      <a class="btn gold" href="{% url 'rollout_templates_use' template.pk %}">Use template</a>
+      <form class="inline-form" method="post" action="{% url 'rollout_templates_delete' template.pk %}" onsubmit="return confirm('Delete this template? Rollouts created from it are not affected.');">
+        {% csrf_token %}
+        <button class="btn" type="submit">Delete template</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <div class="detail-grid">
+    <div class="item"><div class="k">Rollout label</div><div class="v">{{ template.rollout_label|default:"—" }}</div><div class="meta">Replaced by the new rollout name.</div></div>
+    <div class="item"><div class="k">Not saved in a template</div><div class="v">API tokens, webhooks, credential references, clients, contact details, run history</div></div>
+  </div>
+
+  <section class="console-section">
+    <h2>Company slots</h2>
+    {% if company_slots %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Brand label</th><th>Legal name label</th><th>Home</th><th>Settings</th></tr></thead>
+        <tbody>
+          {% for slot, settings_json in company_slots %}
+            <tr>
+              <td>{{ slot.label }}</td>
+              <td>{{ slot.legal_name_label|default:"—" }}</td>
+              <td>{% if slot.is_home %}<span class="badge gold">home</span>{% else %}—{% endif %}</td>
+              <td>{% if slot.settings %}<pre class="json short">{{ settings_json }}</pre>{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}
+      <p class="empty">No companies in this template.</p>
+    {% endif %}
+  </section>
+
+  <section class="console-section">
+    <h2>Agent slots</h2>
+    {% if agent_slots %}
+      <div class="table-wrap"><table class="list">
+        <thead><tr><th>Name label</th><th>Title</th><th>Role</th><th>Agent type</th><th>Companies</th><th>Workflows</th><th>Service access</th></tr></thead>
+        <tbody>
+          {% for slot in agent_slots %}
+            <tr>
+              <td>{{ slot.label }}</td>
+              <td>{{ slot.title }}</td>
+              <td>{{ slot.role }}</td>
+              <td>{% if slot.agent_type %}{% if is_admin %}<a href="{% url 'agent_types_edit' slot.agent_type_id %}">{{ slot.agent_type.name }}</a>{% else %}{{ slot.agent_type.name }}{% endif %}{% else %}—{% endif %}</td>
+              <td>{% for link in slot.company_links.all %}<div>{{ link.company_slot.label }}{% if link.is_home_company %} <span class="badge gold">home</span>{% endif %}</div>{% empty %}—{% endfor %}</td>
+              <td>{% for link in slot.workflow_links.all %}<div><a href="{% url 'workflows_detail' link.workflow_id %}">{{ link.workflow.name }}</a>{% if link.can_alter %} <span class="badge">can alter</span>{% endif %}</div>{% empty %}—{% endfor %}</td>
+              <td>{% for access in slot.service_access.all %}<div>{{ access.service.name }} · {% if access.company_slot %}{{ access.company_slot.label }}{% else %}shared{% endif %}{% if access.allowed_operations %} · <span class="meta">{{ access.allowed_operations|join:", " }}</span>{% endif %}</div>{% empty %}—{% endfor %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}
+      <p class="empty">No agents in this template.</p>
+    {% endif %}
+  </section>
+{% endblock %}

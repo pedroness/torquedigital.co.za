@@ -10,6 +10,11 @@
       {% for enquiry in rollout.enquiries.all %} · From enquiry by {{ enquiry.name }} ({{ enquiry.created_at|date:"j M Y" }}){% endfor %}
     </p>
   </div>
+  {% if is_admin %}
+    <div class="toolbar">
+      <a class="btn gold" href="{% url 'rollouts_save_template' rollout.pk %}">Save as template</a>
+    </div>
+  {% endif %}
 
   <section class="console-section">
     <h2>Agents in this rollout</h2>

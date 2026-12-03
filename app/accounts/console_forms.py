@@ -439,3 +439,70 @@ class WorkflowActionForm(forms.ModelForm):
             action.save()
             self.save_m2m()
         return action
+
+
+class SaveRolloutTemplateForm(forms.Form):
+    name = forms.CharField(max_length=200, label="Template name")
+    description = forms.CharField(
+        required=False, widget=forms.Textarea(attrs={"rows": 3}), label="Description"
+    )
+
+
+class UseRolloutTemplateForm(forms.Form):
+    """New names for a rollout created from a template, one field per company and agent slot."""
+
+    rollout_name = forms.CharField(max_length=200, label="New rollout name")
+    date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    replace_labels = forms.BooleanField(
+        required=False,
+        initial=True,
+        label="Replace the old names in agent texts and company settings",
+        help_text=(
+            "Where the old rollout, company or agent names appear as whole words in an agent's title, role, "
+            "job specification or implementation plan, or in company settings, they are replaced by the new names."
+        ),
+    )
+
+    def __init__(self, *args, template, today, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.template = template
+        self.company_slots = list(template.company_slots.all())
+        self.agent_slots = list(template.agent_slots.select_related("agent_type"))
+        self.fields["rollout_name"].initial = template.rollout_label or template.name
+        self.fields["date"].initial = today
+        for n, slot in enumerate(self.company_slots, start=1):
+            home = " (home company)" if slot.is_home else ""
+            self.fields[f"company_{slot.pk}_brand"] = forms.CharField(
+                max_length=255,
+                label=f"Company {n}{home}: new brand name",
+                initial=slot.label,
+                help_text=f"Template label: {slot.label}",
+            )
+            self.fields[f"company_{slot.pk}_legal"] = forms.CharField(
+                max_length=255,
+                required=False,
+                label=f"Company {n}: new legal name",
+                initial=slot.legal_name_label,
+                help_text=f"Template label: {slot.legal_name_label or '—'}. Left blank, the brand name is used.",
+            )
+        for n, slot in enumerate(self.agent_slots, start=1):
+            kind = slot.agent_type.name if slot.agent_type else "no agent type"
+            self.fields[f"agent_{slot.pk}_name"] = forms.CharField(
+                max_length=200,
+                label=f"Agent {n} ({slot.title} · {kind}): new name",
+                initial=slot.label,
+                help_text=f"Template label: {slot.label}",
+            )
+
+    def company_names(self):
+        data = self.cleaned_data
+        return {
+            slot.pk: (
+                data[f"company_{slot.pk}_brand"].strip(),
+                (data.get(f"company_{slot.pk}_legal") or "").strip() or data[f"company_{slot.pk}_brand"].strip(),
+            )
+            for slot in self.company_slots
+        }
+
+    def agent_names(self):
+        return {slot.pk: self.cleaned_data[f"agent_{slot.pk}_name"].strip() for slot in self.agent_slots}
