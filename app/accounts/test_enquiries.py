@@ -19,7 +19,6 @@ class EnquiryRolloutTests(TestCase):
             email="thandi@acme.example",
             company="Acme Plumbing",
             company_size=ProjectApplication.SIZE_11_50,
-            number_of_employees=23,
             company_turnover="R5m–R10m",
             type_of_work="Residential plumbing",
             modules=["ai_team", "connectors"],
@@ -43,7 +42,8 @@ class EnquiryRolloutTests(TestCase):
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
         self.assertIn(reverse("enquiries"), html)
-        for text in ("Thandi Nkosi", "thandi@acme.example", "Acme Plumbing", "11–50", "23",
+        for text in ("Thandi Nkosi", "thandi@acme.example", "Acme Plumbing",
+                     "Company size (number of employees)", "Small: 11–50 employees",
                      "R5m–R10m", "Residential plumbing", "AI team setup", "Quotes and invoicing"):
             self.assertIn(text, html)
         self.assertIn(">Roll out</button>", html)
@@ -92,7 +92,6 @@ class EnquiryRolloutTests(TestCase):
         self.assertEqual(company.contact_name, "Thandi Nkosi")
         self.assertEqual(company.contact_email, "thandi@acme.example")
         self.assertEqual(company.company_size, "11-50")
-        self.assertEqual(company.number_of_employees, 23)
         self.assertEqual(company.company_turnover, "R5m–R10m")
         self.assertEqual(company.type_of_work, "Residential plumbing")
         self.assertEqual(company.modules, ["ai_team", "connectors"])
@@ -164,9 +163,11 @@ class EnquiryRolloutTests(TestCase):
         company = Company.objects.get()
         self.client.login(username="boss", password="torque-test-pass-123")
         response = self.client.get(reverse("companies_detail", args=[company.pk]))
-        for name in ("contact_name", "contact_email", "company_size", "number_of_employees",
+        for name in ("contact_name", "contact_email", "company_size",
                      "company_turnover", "type_of_work", "modules", "what_to_automate"):
             self.assertContains(response, f'name="{name}"')
+        self.assertContains(response, "Company size (number of employees)")
+        self.assertNotContains(response, 'name="number_of_employees"')
 
 
     def _last_cell(self, html, enquiry=None):

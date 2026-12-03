@@ -6,6 +6,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .captcha import CAPTCHA_ERROR, SESSION_ANSWER_KEY, SESSION_QUESTION_KEY
+from .forms import ProjectApplicationForm
 from .models import ClientProfile, ProjectApplication
 from .permissions import ADMIN_GROUP_NAME, is_admin_user, set_rollout
 
@@ -387,7 +388,6 @@ class ProjectApplicationTests(TestCase):
             "company": "Buyer Co",
             "company_link": "buyer.example.com",
             "company_size": "11-50",
-            "number_of_employees": "24",
             "company_turnover": "R8 million",
             "modules": ["ai_team", "connectors"],
             "type_of_work": "Professional services for retail clients",
@@ -404,13 +404,37 @@ class ProjectApplicationTests(TestCase):
         self.assertEqual(application.name, "Alex Buyer")
         self.assertEqual(application.company, "Buyer Co")
         self.assertEqual(application.company_size, "11-50")
-        self.assertEqual(application.number_of_employees, 24)
         self.assertEqual(application.company_turnover, "R8 million")
         self.assertEqual(application.type_of_work, "Professional services for retail clients")
         self.assertEqual(application.modules, ["ai_team", "connectors"])
         self.assertEqual(application.what_to_automate, "Inbox triage and invoicing")
         follow = self.client.get(reverse("home"))
         self.assertContains(follow, "Thank you. We have received your application")
+
+    def test_company_size_choices_display_new_labels_in_order(self):
+        labels = [label for _value, label in ProjectApplication.COMPANY_SIZE_CHOICES]
+        self.assertEqual(
+            labels,
+            [
+                "Micro: 1–10 employees",
+                "Small: 11–50 employees",
+                "Medium: 51–250 employees",
+                "Large: 251+ employees",
+            ],
+        )
+        self.assertEqual(
+            [value for value, _label in ProjectApplication.COMPANY_SIZE_CHOICES],
+            ["1-10", "11-50", "51-200", "200+"],
+        )
+        form = ProjectApplicationForm()
+        self.assertEqual(form.fields["company_size"].label, "Company size (number of employees)")
+        form_labels = [label for value, label in form.fields["company_size"].choices if value]
+        self.assertEqual(form_labels, labels)
+        response = self.client.get(reverse("home"))
+        html = response.content.decode()
+        self.assertIn("Company size (number of employees)", html)
+        positions = [html.index(label) for label in labels]
+        self.assertEqual(positions, sorted(positions))
 
     def test_application_rejects_wrong_captcha(self):
         self.client.get(reverse("home"))
@@ -436,13 +460,12 @@ class ProjectApplicationTests(TestCase):
         )
 
         self.assertEqual(notify.to, ["hello@torquedigital.co.za"])
-        self.assertEqual(notify.subject, "New quote application: Buyer Co (11–50)")
+        self.assertEqual(notify.subject, "New quote application: Buyer Co (Small: 11–50 employees)")
         self.assertEqual(notify.reply_to, ["alex@example.com"])
         self.assertIn("Alex Buyer", notify.body)
         self.assertIn("alex@example.com", notify.body)
         self.assertIn("Buyer Co", notify.body)
-        self.assertIn("11–50", notify.body)
-        self.assertIn("Number of employees: 24", notify.body)
+        self.assertIn("Company size (number of employees): Small: 11–50 employees", notify.body)
         self.assertIn("Company turnover: R8 million", notify.body)
         self.assertIn("Professional services for retail clients", notify.body)
         self.assertIn("AI team setup", notify.body)
@@ -453,8 +476,8 @@ class ProjectApplicationTests(TestCase):
         html = notify.alternatives[0][0]
         self.assertEqual(notify.alternatives[0][1], "text/html")
         self.assertIn("Alex Buyer", html)
-        self.assertIn("Number of employees", html)
-        self.assertIn("24", html)
+        self.assertIn("Company size (number of employees)", html)
+        self.assertIn("Small: 11–50 employees", html)
         self.assertIn("Company turnover", html)
         self.assertIn("R8 million", html)
         self.assertIn("Type of work", html)

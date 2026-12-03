@@ -33,7 +33,6 @@ FIELD_MAP = [
     ("name", "contact_name"),
     ("email", "contact_email"),
     ("company_size", "company_size"),
-    ("number_of_employees", "number_of_employees"),
     ("company_turnover", "company_turnover"),
     ("type_of_work", "type_of_work"),
     ("modules", "modules"),

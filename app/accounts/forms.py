@@ -111,15 +111,13 @@ class ProjectApplicationForm(CaptchaFormMixin, forms.ModelForm):
             "email",
             "company",
             "company_size",
-            "number_of_employees",
             "company_turnover",
             "modules",
             "type_of_work",
             "what_to_automate",
         )
         labels = {
-            "company_size": "Company size",
-            "number_of_employees": "Number of employees",
+            "company_size": "Company size (number of employees)",
             "company_turnover": "Company turnover",
             "type_of_work": "Type of work",
             "what_to_automate": "What do you want to automate?",
@@ -131,7 +129,7 @@ class ProjectApplicationForm(CaptchaFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in ("number_of_employees", "company_turnover", "type_of_work"):
+        for name in ("company_turnover", "type_of_work"):
             self.fields[name].required = True
 
     def clean_company_link(self):

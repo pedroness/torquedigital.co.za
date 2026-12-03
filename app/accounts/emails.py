@@ -35,8 +35,7 @@ def _notify_bodies(application):
         f"Company: {application.company}\n"
         f"Website: {application.website or ''}\n"
         f"Google share link: {application.google_maps_url or ''}\n"
-        f"Company size: {size_label}\n"
-        f"Number of employees: {application.number_of_employees or ''}\n"
+        f"Company size (number of employees): {size_label}\n"
         f"Company turnover: {application.company_turnover}\n"
         f"Modules of interest: {modules}\n"
         f"Type of work:\n{application.type_of_work}\n\n"
@@ -53,7 +52,6 @@ def _notify_bodies(application):
             "website": application.website,
             "google_maps_url": application.google_maps_url,
             "company_size": size_label,
-            "number_of_employees": application.number_of_employees,
             "company_turnover": application.company_turnover,
             "modules": modules,
             "type_of_work": application.type_of_work,

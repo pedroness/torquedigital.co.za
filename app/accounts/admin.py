@@ -89,7 +89,7 @@ class ClientProfileAdmin(admin.ModelAdmin):
 
 @admin.register(ProjectApplication)
 class ProjectApplicationAdmin(admin.ModelAdmin):
-    list_display = ("name", "email", "company", "company_size", "number_of_employees", "company_turnover", "created_at")
+    list_display = ("name", "email", "company", "company_size", "company_turnover", "created_at")
     search_fields = ("name", "email", "company", "type_of_work", "what_to_automate")
     list_filter = ("company_size", "created_at")
     readonly_fields = ("created_at",)

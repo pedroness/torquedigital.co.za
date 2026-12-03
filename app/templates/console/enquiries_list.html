@@ -35,8 +35,7 @@
             <th>Registration number</th>
             <th>Address</th>
             <th>Location</th>
-            <th>Company size</th>
-            <th>Employees</th>
+            <th>Company size (number of employees)</th>
             <th>Turnover</th>
             <th>Type of work</th>
             <th>Modules</th>
@@ -66,7 +65,6 @@
                 <td class="cell-long">{% if enquiry.address %}{{ enquiry.address|linebreaksbr }}{% else %}—{% endif %}</td>
                 <td class="cell-long">{% if enquiry.location %}{{ enquiry.location }}{% else %}—{% endif %}</td>
                 <td>{% if row.company_size %}{{ row.company_size }}{% else %}—{% endif %}</td>
-                <td>{% if enquiry.number_of_employees != None %}{{ enquiry.number_of_employees }}{% else %}—{% endif %}</td>
                 <td>{% if enquiry.company_turnover %}{{ enquiry.company_turnover }}{% else %}—{% endif %}</td>
                 <td class="cell-long">{% if enquiry.type_of_work %}{{ enquiry.type_of_work|linebreaksbr }}{% else %}—{% endif %}</td>
                 <td class="cell-long">{% if row.modules %}{{ row.modules }}{% else %}—{% endif %}</td>

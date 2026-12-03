@@ -41,10 +41,10 @@ class ProjectApplication(models.Model):
     SIZE_51_200 = "51-200"
     SIZE_200_PLUS = "200+"
     COMPANY_SIZE_CHOICES = [
-        (SIZE_1_10, "1–10"),
-        (SIZE_11_50, "11–50"),
-        (SIZE_51_200, "51–200"),
-        (SIZE_200_PLUS, "200+"),
+        (SIZE_1_10, "Micro: 1–10 employees"),
+        (SIZE_11_50, "Small: 11–50 employees"),
+        (SIZE_51_200, "Medium: 51–250 employees"),
+        (SIZE_200_PLUS, "Large: 251+ employees"),
     ]
     MODULE_AI_TEAM = "ai_team"
     MODULE_CONNECTORS = "connectors"
@@ -77,8 +77,11 @@ class ProjectApplication(models.Model):
     name = models.CharField(max_length=200)
     email = models.EmailField()
     company = models.CharField(max_length=200)
-    company_size = models.CharField(max_length=16, choices=COMPANY_SIZE_CHOICES)
-    number_of_employees = models.PositiveIntegerField(null=True, blank=True)
+    company_size = models.CharField(
+        "Company size (number of employees)",
+        max_length=16,
+        choices=COMPANY_SIZE_CHOICES,
+    )
     company_turnover = models.CharField(max_length=100, blank=True)
     type_of_work = models.TextField(blank=True)
     modules = models.JSONField(default=list)
@@ -281,9 +284,11 @@ class Company(ConsoleRecord):
     contact_name = models.CharField(max_length=200, blank=True)
     contact_email = models.EmailField(blank=True)
     company_size = models.CharField(
-        max_length=16, blank=True, choices=ProjectApplication.COMPANY_SIZE_CHOICES
+        "Company size (number of employees)",
+        max_length=16,
+        blank=True,
+        choices=ProjectApplication.COMPANY_SIZE_CHOICES,
     )
-    number_of_employees = models.PositiveIntegerField(null=True, blank=True)
     company_turnover = models.CharField(max_length=100, blank=True)
     type_of_work = models.TextField(blank=True)
     modules = models.JSONField(default=list, blank=True)

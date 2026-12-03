@@ -41,7 +41,6 @@ class CompanyForm(forms.ModelForm):
             "contact_name",
             "contact_email",
             "company_size",
-            "number_of_employees",
             "company_turnover",
             "type_of_work",
             "modules",
@@ -63,6 +62,9 @@ class CompanyForm(forms.ModelForm):
             "type_of_work": forms.Textarea(attrs={"rows": 3}),
             "what_to_automate": forms.Textarea(attrs={"rows": 4}),
             "address": forms.Textarea(attrs={"rows": 3}),
+        }
+        labels = {
+            "company_size": "Company size (number of employees)",
         }
         help_texts = {
             "modules": 'JSON list of module keys from the enquiry form, e.g. ["ai_team", "connectors"].',
