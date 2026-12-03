@@ -60,13 +60,17 @@ class ProjectApplication(models.Model):
     ]
     # Process starts as Enquiry. Later stages follow the confirmation email, plus Rolled out.
     STATUS_ENQUIRY = "enquiry"
-    STATUS_ASSESSMENT = "assessment"
-    STATUS_TAILORED_QUOTE = "tailored_quote"
+    STATUS_APPLICATION_REVIEW = "application_review"
+    STATUS_DISCOVERY_CALL = "discovery_call"
+    STATUS_ROADMAP = "implementation_roadmap"
+    STATUS_QUOTE = "quote"
     STATUS_ROLLED_OUT = "rolled_out"
     PROCESS_STATUS_CHOICES = [
         (STATUS_ENQUIRY, "Enquiry"),
-        (STATUS_ASSESSMENT, "Assessment"),
-        (STATUS_TAILORED_QUOTE, "Tailored quote"),
+        (STATUS_APPLICATION_REVIEW, "Application Review"),
+        (STATUS_DISCOVERY_CALL, "15min Discovery Call"),
+        (STATUS_ROADMAP, "Define Implementation Road Map"),
+        (STATUS_QUOTE, "Quote"),
         (STATUS_ROLLED_OUT, "Rolled out"),
     ]
 

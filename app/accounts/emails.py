@@ -69,6 +69,13 @@ def _confirmation_bodies(application):
         f"Hi {application.name},\n\n"
         "Thanks, we received your application, we'll review and come back "
         "with a tailored quote.\n\n"
+        "What happens next:\n"
+        "1. Application (done)\n"
+        "2. Application Review - One of us will reach out to you shortly.\n"
+        "3. 15min Discovery Call - Remote Video meet and greet\n"
+        "4. Define Implementation Road Map\n"
+        "5. Quote - Tailored Implementation Plan built around your workflows "
+        "and scale\n\n"
         "Kind regards,\n"
         "Torque Digital\n"
     )

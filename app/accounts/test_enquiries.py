@@ -239,7 +239,7 @@ class EnquiryRolloutTests(TestCase):
         self.assertEqual(self.enquiry.process_status, ProjectApplication.STATUS_ENQUIRY)
         self.client.login(username="boss", password="torque-test-pass-123")
         html = self.client.get(reverse("enquiries")).content.decode()
-        for label in ("Enquiry", "Assessment", "Tailored quote", "Rolled out"):
+        for label in ("Enquiry", "Application Review", "15min Discovery Call", "Define Implementation Road Map", "Quote", "Rolled out"):
             self.assertIn(label, html)
         self.assertIn("Acme Plumbing", html)
         self.assertIn("?status=enquiry", html)
@@ -248,16 +248,16 @@ class EnquiryRolloutTests(TestCase):
         other = ProjectApplication.objects.create(
             name="Sipho", email="sipho@other.example", company="Other Co",
             company_size="1-10", what_to_automate="Rostering",
-            process_status=ProjectApplication.STATUS_ASSESSMENT,
+            process_status=ProjectApplication.STATUS_ROADMAP,
         )
         self.client.login(username="boss", password="torque-test-pass-123")
         apply_html = self.client.get(reverse("enquiries")).content.decode()
         self.assertIn("Acme Plumbing", apply_html)
         self.assertNotIn("Other Co", apply_html)
-        assessment_html = self.client.get(reverse("enquiries") + "?status=assessment").content.decode()
-        self.assertIn("Other Co", assessment_html)
-        self.assertNotIn("Acme Plumbing", assessment_html)
-        self.assertIn(f'id="enquiry-{other.pk}"', assessment_html)
+        roadmap_html = self.client.get(reverse("enquiries") + "?status=implementation_roadmap").content.decode()
+        self.assertIn("Other Co", roadmap_html)
+        self.assertNotIn("Acme Plumbing", roadmap_html)
+        self.assertIn(f'id="enquiry-{other.pk}"', roadmap_html)
 
     def test_dropdown_changes_process_status(self):
         self.client.login(username="boss", password="torque-test-pass-123")
@@ -265,16 +265,16 @@ class EnquiryRolloutTests(TestCase):
         token = page.context["csrf_token"]
         response = self.client.post(
             reverse("enquiries_status", args=[self.enquiry.pk]),
-            {"csrfmiddlewaretoken": str(token), "process_status": "assessment"},
+            {"csrfmiddlewaretoken": str(token), "process_status": "implementation_roadmap"},
         )
-        self.assertRedirects(response, reverse("enquiries") + "?status=assessment")
+        self.assertRedirects(response, reverse("enquiries") + "?status=implementation_roadmap")
         self.enquiry.refresh_from_db()
-        self.assertEqual(self.enquiry.process_status, ProjectApplication.STATUS_ASSESSMENT)
-        html = self.client.get(reverse("enquiries") + "?status=assessment").content.decode()
+        self.assertEqual(self.enquiry.process_status, ProjectApplication.STATUS_ROADMAP)
+        html = self.client.get(reverse("enquiries") + "?status=implementation_roadmap").content.decode()
         self.assertIn("Acme Plumbing", html)
         self.assertNotIn("Acme Plumbing", self.client.get(reverse("enquiries")).content.decode())
         change = AdminChange.objects.latest("pk")
-        self.assertEqual(change.changes[0]["fields"]["process_status"]["to"], "assessment")
+        self.assertEqual(change.changes[0]["fields"]["process_status"]["to"], "implementation_roadmap")
 
     def test_roll_out_sets_process_status_to_rolled_out(self):
         self.post_roll_out()
@@ -292,7 +292,7 @@ class EnquiryRolloutTests(TestCase):
         self.client.login(username="viewer", password="torque-test-pass-123")
         response = self.client.post(
             reverse("enquiries_status", args=[self.enquiry.pk]),
-            {"process_status": "assessment"},
+            {"process_status": "implementation_roadmap"},
         )
         self.assertEqual(response.status_code, 403)
         self.enquiry.refresh_from_db()

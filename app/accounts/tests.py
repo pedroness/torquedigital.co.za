@@ -467,6 +467,21 @@ class ProjectApplicationTests(TestCase):
         self.assertTrue(confirm.alternatives)
         self.assertEqual(confirm.alternatives[0][1], "text/html")
         self.assertIn("Thanks, we received your application", confirm.alternatives[0][0])
+        phases = [
+            "Application",
+            "Application Review",
+            "15min Discovery Call",
+            "Define Implementation Road Map",
+            "Quote",
+        ]
+        for body in (confirm.body, confirm.alternatives[0][0]):
+            positions = [body.index(phase) for phase in phases]
+            self.assertEqual(positions, sorted(positions))
+        self.assertIn("One of us will reach out to you shortly.", confirm.body)
+        self.assertIn("Remote Video meet and greet", confirm.body)
+        self.assertIn("Tailored Implementation Plan built around your workflows and scale", confirm.body)
+        self.assertIn("&#10003;", confirm.alternatives[0][0])
+        self.assertNotIn("Assessment", confirm.alternatives[0][0])
 
     def test_application_still_saves_when_email_send_fails(self):
         with patch(
