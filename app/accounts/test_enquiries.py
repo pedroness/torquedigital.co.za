@@ -44,8 +44,10 @@ class EnquiryRolloutTests(TestCase):
         self.assertIn(reverse("enquiries"), html)
         for text in ("Thandi Nkosi", "thandi@acme.example", "Acme Plumbing",
                      "Company size (number of employees)", "Small: 11–50 employees",
-                     "R5m–R10m", "Residential plumbing", "AI team setup", "Quotes and invoicing"):
+                     "R5m–R10m", "Residential plumbing", "Quotes and invoicing"):
             self.assertIn(text, html)
+        self.assertNotIn("AI team setup", html)
+        self.assertNotIn("<th>Modules</th>", html)
         self.assertIn(">Roll out</button>", html)
 
     def test_tab_hidden_from_and_blocked_for_non_admin(self):
@@ -164,10 +166,30 @@ class EnquiryRolloutTests(TestCase):
         self.client.login(username="boss", password="torque-test-pass-123")
         response = self.client.get(reverse("companies_detail", args=[company.pk]))
         for name in ("contact_name", "contact_email", "company_size",
-                     "company_turnover", "type_of_work", "modules", "what_to_automate"):
+                     "company_turnover", "type_of_work", "what_to_automate"):
             self.assertContains(response, f'name="{name}"')
         self.assertContains(response, "Company size (number of employees)")
         self.assertNotContains(response, 'name="number_of_employees"')
+        self.assertNotContains(response, 'name="modules"')
+        from .console_forms import CompanyForm
+        form = CompanyForm(
+            {
+                "brand_name": company.brand_name,
+                "legal_name": company.legal_name,
+                "contact_name": company.contact_name,
+                "contact_email": company.contact_email,
+                "company_size": company.company_size,
+                "company_turnover": company.company_turnover,
+                "type_of_work": company.type_of_work,
+                "what_to_automate": company.what_to_automate,
+                "settings": "{}",
+            },
+            instance=company,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        company.refresh_from_db()
+        self.assertEqual(company.modules, ["ai_team", "connectors"])
 
 
     def _last_cell(self, html, enquiry=None):

@@ -860,7 +860,6 @@ ENQUIRY_FIELDS = [
     ("company_size", "Company size (number of employees)", "Company size (number of employees)", "text"),
     ("company_turnover", "Turnover", "Company turnover", "text"),
     ("type_of_work", "Type of work", "Company type of work", "text"),
-    ("modules", "Modules", "Company modules", "text"),
     ("what_to_automate", "What to automate", "Company what to automate", "text"),
 ]
 
@@ -887,7 +886,6 @@ def enquiries_list(request):
         }
         for value, label in ProjectApplication.PROCESS_STATUS_CHOICES
     ]
-    module_labels = dict(ProjectApplication.MODULE_CHOICES)
     size_labels = dict(ProjectApplication.COMPANY_SIZE_CHOICES)
     rows = []
     enquiries = ProjectApplication.objects.filter(process_status=current_status).select_related(
@@ -898,9 +896,6 @@ def enquiries_list(request):
             {
                 "enquiry": enquiry,
                 "company_size": size_labels.get(enquiry.company_size, enquiry.company_size) or "",
-                "modules": ", ".join(
-                    module_labels.get(m, str(m)) for m in (enquiry.modules or [])
-                ),
                 "maps_note": (
                     enquiry.get_google_maps_source_display()
                     if enquiry.google_maps_url and enquiry.google_maps_source

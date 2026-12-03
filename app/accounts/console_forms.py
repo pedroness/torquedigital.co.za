@@ -43,7 +43,6 @@ class CompanyForm(forms.ModelForm):
             "company_size",
             "company_turnover",
             "type_of_work",
-            "modules",
             "what_to_automate",
             "website",
             "google_maps_url",
@@ -58,7 +57,6 @@ class CompanyForm(forms.ModelForm):
         )
         widgets = {
             "settings": JSON_WIDGET,
-            "modules": JSON_WIDGET,
             "type_of_work": forms.Textarea(attrs={"rows": 3}),
             "what_to_automate": forms.Textarea(attrs={"rows": 4}),
             "address": forms.Textarea(attrs={"rows": 3}),
@@ -67,7 +65,6 @@ class CompanyForm(forms.ModelForm):
             "company_size": "Company size (number of employees)",
         }
         help_texts = {
-            "modules": 'JSON list of module keys from the enquiry form, e.g. ["ai_team", "connectors"].',
             "settings": (
                 "JSON object merged into this company's entry in each assigned agent's "
                 'Operating Bible, e.g. {"domain": "example.co.za", "work_types_handled": ["Web"]}. '
@@ -95,15 +92,6 @@ class CompanyForm(forms.ModelForm):
         if not image_extension(head):
             raise forms.ValidationError("The logo must be a PNG, JPEG, GIF or WebP image.")
         return logo
-
-    def clean_modules(self):
-        value = self.cleaned_data.get("modules")
-        if value in (None, ""):
-            return []
-        if not isinstance(value, list):
-            raise forms.ValidationError("Modules must be a JSON list.")
-        return value
-
 
 class AgentForm(forms.ModelForm):
     companies = forms.ModelMultipleChoiceField(

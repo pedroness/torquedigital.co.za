@@ -90,12 +90,6 @@ class ClientCompanyAddForm(forms.Form):
 
 
 class ProjectApplicationForm(CaptchaFormMixin, forms.ModelForm):
-    modules = forms.MultipleChoiceField(
-        choices=ProjectApplication.MODULE_CHOICES,
-        widget=forms.CheckboxSelectMultiple,
-        required=True,
-        label="Modules of interest",
-    )
     company_link = forms.CharField(
         max_length=2048,
         required=True,
@@ -112,7 +106,6 @@ class ProjectApplicationForm(CaptchaFormMixin, forms.ModelForm):
             "company",
             "company_size",
             "company_turnover",
-            "modules",
             "type_of_work",
             "what_to_automate",
         )

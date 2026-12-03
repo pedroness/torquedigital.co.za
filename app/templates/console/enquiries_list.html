@@ -38,7 +38,6 @@
             <th>Company size (number of employees)</th>
             <th>Turnover</th>
             <th>Type of work</th>
-            <th>Modules</th>
             <th>What to automate</th>
             <th>Logo</th>
             <th>Lookup</th>
@@ -67,7 +66,6 @@
                 <td>{% if row.company_size %}{{ row.company_size }}{% else %}—{% endif %}</td>
                 <td>{% if enquiry.company_turnover %}{{ enquiry.company_turnover }}{% else %}—{% endif %}</td>
                 <td class="cell-long">{% if enquiry.type_of_work %}{{ enquiry.type_of_work|linebreaksbr }}{% else %}—{% endif %}</td>
-                <td class="cell-long">{% if row.modules %}{{ row.modules }}{% else %}—{% endif %}</td>
                 <td class="cell-long">{% if enquiry.what_to_automate %}{{ enquiry.what_to_automate|linebreaksbr }}{% else %}—{% endif %}</td>
                 <td>
                   {% if enquiry.logo %}<img class="enquiry-logo" src="{{ enquiry.logo.url }}" alt="{{ enquiry.company }} logo">

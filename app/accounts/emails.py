@@ -6,15 +6,9 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 
-from .models import ProjectApplication, SmtpConfig
+from .models import SmtpConfig
 
 logger = logging.getLogger(__name__)
-
-MODULE_LABELS = dict(ProjectApplication.MODULE_CHOICES)
-
-
-def _module_labels(modules):
-    return ", ".join(MODULE_LABELS.get(key, key) for key in (modules or []))
 
 
 def _admin_url(application):
@@ -26,7 +20,6 @@ def _admin_url(application):
 
 def _notify_bodies(application):
     size_label = application.get_company_size_display()
-    modules = _module_labels(application.modules)
     admin_url = _admin_url(application)
     text = (
         f"A new quote application has been submitted.\n\n"
@@ -37,7 +30,6 @@ def _notify_bodies(application):
         f"Google share link: {application.google_maps_url or ''}\n"
         f"Company size (number of employees): {size_label}\n"
         f"Company turnover: {application.company_turnover}\n"
-        f"Modules of interest: {modules}\n"
         f"Type of work:\n{application.type_of_work}\n\n"
         f"What they want to automate:\n{application.what_to_automate}\n\n"
         f"View in admin:\n{admin_url}\n"
@@ -53,7 +45,6 @@ def _notify_bodies(application):
             "google_maps_url": application.google_maps_url,
             "company_size": size_label,
             "company_turnover": application.company_turnover,
-            "modules": modules,
             "type_of_work": application.type_of_work,
             "what_to_automate": application.what_to_automate,
             "admin_url": admin_url,

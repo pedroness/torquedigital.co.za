@@ -389,7 +389,6 @@ class ProjectApplicationTests(TestCase):
             "company_link": "buyer.example.com",
             "company_size": "11-50",
             "company_turnover": "R8 million",
-            "modules": ["ai_team", "connectors"],
             "type_of_work": "Professional services for retail clients",
             "what_to_automate": "Inbox triage and invoicing",
         }
@@ -406,7 +405,7 @@ class ProjectApplicationTests(TestCase):
         self.assertEqual(application.company_size, "11-50")
         self.assertEqual(application.company_turnover, "R8 million")
         self.assertEqual(application.type_of_work, "Professional services for retail clients")
-        self.assertEqual(application.modules, ["ai_team", "connectors"])
+        self.assertEqual(application.modules, [])
         self.assertEqual(application.what_to_automate, "Inbox triage and invoicing")
         follow = self.client.get(reverse("home"))
         self.assertContains(follow, "Thank you. We have received your application")
@@ -468,8 +467,9 @@ class ProjectApplicationTests(TestCase):
         self.assertIn("Company size (number of employees): Small: 11–50 employees", notify.body)
         self.assertIn("Company turnover: R8 million", notify.body)
         self.assertIn("Professional services for retail clients", notify.body)
-        self.assertIn("AI team setup", notify.body)
-        self.assertIn("Connectors & automations", notify.body)
+        self.assertNotIn("Modules of interest", notify.body)
+        self.assertNotIn("AI team setup", notify.body)
+        self.assertNotIn("Connectors & automations", notify.body)
         self.assertIn("Inbox triage and invoicing", notify.body)
         self.assertIn(admin_url, notify.body)
         self.assertTrue(notify.alternatives)
@@ -482,6 +482,7 @@ class ProjectApplicationTests(TestCase):
         self.assertIn("R8 million", html)
         self.assertIn("Type of work", html)
         self.assertIn("Professional services for retail clients", html)
+        self.assertNotIn("Modules of interest", html)
         self.assertIn(admin_url, html)
 
         self.assertEqual(confirm.to, ["alex@example.com"])

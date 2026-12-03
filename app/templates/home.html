@@ -229,7 +229,7 @@
       {% if application_thanks %}
         <p class="thanks">Thank you. We have received your application and will be in touch with a tailored quote.</p>
       {% else %}
-        <p class="section-lede">Tell us about your business and the modules you are interested in. We will assess the fit and come back with a quote sized to your company.</p>
+        <p class="section-lede">Tell us about your business. We will assess the fit and come back with a quote sized to your company.</p>
         <form method="post" action="{% url 'home' %}#apply" class="apply-form">
           {% csrf_token %}
           {% if form.non_field_errors %}<ul class="errorlist">{{ form.non_field_errors }}</ul>{% endif %}
@@ -264,13 +264,6 @@
               {{ form.company_turnover }}
               {{ form.company_turnover.errors }}
             </div>
-          </div>
-          <div class="form-row modules">
-            <fieldset>
-              <legend>{{ form.modules.label }}</legend>
-              {{ form.modules }}
-              {{ form.modules.errors }}
-            </fieldset>
           </div>
           <div class="form-row">
             <label for="{{ form.type_of_work.id_for_label }}">{{ form.type_of_work.label }}</label>
