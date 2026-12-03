@@ -1,9 +1,11 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
 
 from .captcha import CAPTCHA_ERROR, captcha_field, check_captcha
 from .models import ClientProfile, ProjectApplication
+from .permissions import is_admin_user, set_administrator
 
 
 class CaptchaFormMixin:
@@ -86,3 +88,89 @@ class ProjectApplicationForm(CaptchaFormMixin, forms.ModelForm):
         widgets = {
             "what_to_automate": forms.Textarea(attrs={"rows": 4}),
         }
+
+
+class AdminUserCreateForm(UserCreationForm):
+    email = forms.EmailField(required=False, label="Email")
+    is_admin = forms.BooleanField(
+        required=False,
+        label="Administrator",
+        help_text="Administrators can manage users and change SMTP settings.",
+    )
+    is_active = forms.BooleanField(required=False, initial=True, label="Active")
+
+    class Meta:
+        model = User
+        fields = ("username", "email")
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.cleaned_data.get("email", "")
+        user.is_active = self.cleaned_data.get("is_active", False)
+        if commit:
+            user.save()
+            set_administrator(user, self.cleaned_data.get("is_admin", False))
+        return user
+
+
+class AdminUserEditForm(forms.ModelForm):
+    is_admin = forms.BooleanField(
+        required=False,
+        label="Administrator",
+        help_text="Administrators can manage users and change SMTP settings.",
+    )
+    new_password1 = forms.CharField(
+        required=False,
+        label="New password",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text="Leave both password fields empty to keep the current password.",
+    )
+    new_password2 = forms.CharField(
+        required=False,
+        label="Confirm new password",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+
+    class Meta:
+        model = User
+        fields = ("username", "email", "is_active")
+
+    def __init__(self, *args, actor=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.actor = actor
+        self.fields["is_admin"].initial = is_admin_user(self.instance)
+        if actor is not None and actor.pk == self.instance.pk:
+            self.fields["is_admin"].disabled = True
+            self.fields["is_active"].disabled = True
+            self.fields["is_admin"].help_text = "You cannot remove your own administrator access."
+            self.fields["is_active"].help_text = "You cannot deactivate your own account."
+
+    def clean(self):
+        cleaned = super().clean()
+        password1 = cleaned.get("new_password1") or ""
+        password2 = cleaned.get("new_password2") or ""
+        if password1 or password2:
+            if password1 != password2:
+                self.add_error("new_password2", "The two password fields didn't match.")
+            else:
+                try:
+                    validate_password(password1, self.instance)
+                except forms.ValidationError as exc:
+                    self.add_error("new_password1", exc)
+        if self.actor is not None and self.actor.pk == self.instance.pk:
+            if not cleaned.get("is_active", self.instance.is_active):
+                self.add_error("is_active", "You cannot deactivate your own account.")
+            if not cleaned.get("is_admin", True):
+                self.add_error("is_admin", "You cannot remove your own administrator access.")
+        return cleaned
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        password = self.cleaned_data.get("new_password1") or ""
+        if password:
+            user.set_password(password)
+        if commit:
+            user.save()
+            if not (self.actor is not None and self.actor.pk == user.pk):
+                set_administrator(user, self.cleaned_data.get("is_admin", False))
+        return user

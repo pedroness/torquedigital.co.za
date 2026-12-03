@@ -8,7 +8,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 
 from .captcha import issue_captcha, refresh_captcha_on_form
+from django.contrib.auth.models import User
+
 from .forms import (
+    AdminUserCreateForm,
+    AdminUserEditForm,
     CaptchaAuthenticationForm,
     CaptchaPasswordResetForm,
     ClientProfileForm,
@@ -130,3 +134,70 @@ class CaptchaPasswordResetView(auth_views.PasswordResetView):
     def form_invalid(self, form):
         refresh_captcha_on_form(form, self.request)
         return super().form_invalid(form)
+
+
+@login_required
+def users_list(request):
+    _require_admin(request)
+    query = request.GET.get("q", "").strip()
+    users = User.objects.all().order_by("username")
+    if query:
+        users = users.filter(
+            Q(username__icontains=query) | Q(email__icontains=query)
+        )
+    rows = []
+    for user in users:
+        rows.append({
+            "user": user,
+            "is_admin": is_admin_user(user),
+            "has_password": user.has_usable_password(),
+        })
+    return render(
+        request,
+        "accounts/users_list.html",
+        {"rows": rows, "query": query, "nav_section": "users"},
+    )
+
+
+@login_required
+def users_create(request):
+    _require_admin(request)
+    if request.method == "POST":
+        form = AdminUserCreateForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            messages.success(request, f"User {user.username} has been created.")
+            return redirect("users_edit", pk=user.pk)
+    else:
+        form = AdminUserCreateForm(initial={"is_active": True})
+    return render(
+        request,
+        "accounts/user_form.html",
+        {"form": form, "nav_section": "users", "heading": "Add user", "submit_label": "Create user"},
+    )
+
+
+@login_required
+def users_edit(request, pk):
+    _require_admin(request)
+    user = get_object_or_404(User, pk=pk)
+    if request.method == "POST":
+        form = AdminUserEditForm(request.POST, instance=user, actor=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"User {user.username} has been updated.")
+            return redirect("users_edit", pk=user.pk)
+    else:
+        form = AdminUserEditForm(instance=user, actor=request.user)
+    return render(
+        request,
+        "accounts/user_form.html",
+        {
+            "form": form,
+            "edited_user": user,
+            "nav_section": "users",
+            "heading": user.username,
+            "submit_label": "Save changes",
+            "has_password": user.has_usable_password(),
+        },
+    )

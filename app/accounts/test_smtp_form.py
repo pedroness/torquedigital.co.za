@@ -30,11 +30,10 @@ class SmtpFormTests(TestCase):
             username="admin", email="admin@example.test", password="admin-pass"
         )
         self.admin_password = "admin-pass"
+        self.client.force_login(self.admin)
 
     def data(self, **extra):
         data = {
-            "admin_username": "admin",
-            "admin_password": "admin-pass",
             "host": "smtp.example.test",
             "port": "465",
             "username": "user@example.test",
@@ -53,14 +52,30 @@ class SmtpFormTests(TestCase):
         self.assertNotIn(TOKEN, body)
 
     # page / access
-    def test_get_shows_admin_login_fields_and_no_token_field(self):
+    def test_anonymous_is_sent_to_login(self):
+        self.client.logout()
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response["Location"])
+
+    def test_non_admin_gets_403(self):
+        User = get_user_model()
+        client_user = User.objects.create_user(username="client", password="client-pass")
+        self.client.force_login(client_user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_get_has_no_admin_credential_fields(self):
+        self.client.force_login(self.admin)
         SmtpConfig(host="saved.example.test", username="saved@example.test", port=465).save()
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
         self.assertNotIn("webhook_token", body)
-        self.assertIn('id="id_admin_username"', body)
-        self.assertIn('id="id_admin_password"', body)
+        self.assertNotIn('id="id_admin_username"', body)
+        self.assertNotIn('id="id_admin_password"', body)
+        self.assertNotIn("Admin username", body)
+        self.assertNotIn("Admin password", body)
         self.assertIn('type="password" id="id_password"', body)
         self.assertNotIn("saved.example.test", body)
         self.assertIn("smtp.torquedigital.co.za", body)
@@ -68,6 +83,7 @@ class SmtpFormTests(TestCase):
         self.assertIn("no-store", response["Cache-Control"])
 
     def test_defaults_prefilled_for_ssl_465(self):
+        self.client.force_login(self.admin)
         body = self.client.get(self.url).content.decode()
         self.assertIn('name="use_ssl" checked', body)
         self.assertNotIn('name="use_tls" checked', body)
@@ -78,61 +94,38 @@ class SmtpFormTests(TestCase):
         self.assertNotIn("/config/smtp/", self.client.get("/").content.decode())
 
     def test_form_works_when_webhook_token_env_unset(self):
+        self.client.force_login(self.admin)
         with patch.dict(os.environ, {"SMTP_CONFIG_WEBHOOK_TOKEN": ""}):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "<form")
 
     # access on save
-    def test_missing_admin_credentials_rejected_and_nothing_saved(self):
-        response = self.client.post(self.url, self.data(admin_username="", admin_password=""))
-        self.assertEqual(response.status_code, 401)
-        self.assertContains(response, "Wrong admin username or password", status_code=401)
+    def test_anonymous_post_is_sent_to_login_and_nothing_saved(self):
+        self.client.logout()
+        response = self.client.post(self.url, self.data())
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response["Location"])
         self.assertEqual(SmtpConfig.objects.count(), 0)
 
-    def test_wrong_admin_password_rejected_and_nothing_saved(self):
-        response = self.client.post(self.url, self.data(admin_password="wrong-password"))
-        self.assertEqual(response.status_code, 401)
-        self.assertContains(response, "Wrong admin username or password", status_code=401)
-        self.assertEqual(SmtpConfig.objects.count(), 0)
-        self.assertNotIn("wrong-password", response.content.decode())
-        self.assertNotIn("admin-pass", response.content.decode())
-
-    def test_non_admin_credentials_rejected_and_nothing_saved(self):
+    def test_non_admin_post_is_403_and_nothing_saved(self):
         User = get_user_model()
-        User.objects.create_user(username="client", password="client-pass")
-        response = self.client.post(self.url, self.data(admin_username="client", admin_password="client-pass"))
-        self.assertEqual(response.status_code, 401)
+        client_user = User.objects.create_user(username="client", password="client-pass")
+        self.client.force_login(client_user)
+        response = self.client.post(self.url, self.data())
+        self.assertEqual(response.status_code, 403)
         self.assertEqual(SmtpConfig.objects.count(), 0)
 
-    def test_correct_admin_credentials_save(self):
+    def test_signed_in_admin_saves(self):
+        self.client.force_login(self.admin)
         response = self.client.post(self.url, self.data())
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Saved.")
         self.assertEqual(SmtpConfig.load().host, "smtp.example.test")
 
-    def test_wrong_admin_password_does_not_change_existing_config(self):
-        self.client.post(self.url, self.data())
-        before = SmtpConfig.load().password_encrypted
-        response = self.client.post(
-            self.url,
-            self.data(admin_password="wrong-password", host="evil.example.test", password="other"),
-        )
-        self.assertEqual(response.status_code, 401)
-        config = SmtpConfig.load()
-        self.assertEqual(config.host, "smtp.example.test")
-        self.assertEqual(config.password_encrypted, before)
-
-    def test_admin_credentials_in_query_string_are_not_accepted(self):
-        response = self.client.post(
-            f"{self.url}?admin_username=admin&admin_password=admin-pass",
-            self.data(admin_username="", admin_password=""),
-        )
-        self.assertEqual(response.status_code, 401)
-        self.assertEqual(SmtpConfig.objects.count(), 0)
-
     def test_csrf_still_enforced(self):
         client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
         response = client.post(self.url, self.data())
         self.assertEqual(response.status_code, 403)
         self.assertEqual(SmtpConfig.objects.count(), 0)

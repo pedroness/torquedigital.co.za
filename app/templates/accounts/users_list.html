@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Users · Torque Digital{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>Users</h1>
+    <p class="note">Admin only — create accounts and choose who is an administrator.</p>
+  </div>
+  <div class="toolbar">
+    <form method="get" action="{% url 'users_list' %}">
+      <input type="search" name="q" value="{{ query }}" placeholder="Search username or email" aria-label="Search users">
+      <button class="btn" type="submit">Search</button>
+      {% if query %}<a class="btn quiet" href="{% url 'users_list' %}">Clear</a>{% endif %}
+    </form>
+    <a class="btn gold" href="{% url 'users_create' %}">Add user</a>
+  </div>
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="list">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Password</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><a href="{% url 'users_edit' row.user.pk %}">{{ row.user.username }}</a></td>
+              <td>{{ row.user.email|default:"—" }}</td>
+              <td>{% if row.is_admin %}Administrator{% else %}User{% endif %}</td>
+              <td>{% if row.user.is_active %}Active{% else %}Inactive{% endif %}</td>
+              <td>{% if row.has_password %}Set{% else %}Not set{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No users match that search.</p>
+  {% endif %}
+{% endblock %}
