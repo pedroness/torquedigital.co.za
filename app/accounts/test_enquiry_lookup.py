@@ -101,7 +101,7 @@ class FormTests(TestCase):
         data = {
             "name": "Alex", "email": "alex@example.com", "company": "Buyer Co",
             "company_link": "buyer.example.com", "company_size": "11-50",
-            "company_turnover": "R1m", "modules": ["ai_team"],
+            "company_turnover": "1m-5m", "modules": ["ai_team"],
             "type_of_work": "Retail", "what_to_automate": "Invoices",
         }
         data.update(overrides)
@@ -392,7 +392,7 @@ class SubmissionTests(TestCase):
         return {
             "name": "Alex", "email": "alex@example.com", "company": "Buyer Co",
             "company_link": "buyer.example.com", "company_size": "11-50",
-            "company_turnover": "R1m", "modules": ["ai_team"],
+            "company_turnover": "1m-5m", "modules": ["ai_team"],
             "type_of_work": "Retail", "what_to_automate": "Invoices",
         }
 

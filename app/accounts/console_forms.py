@@ -72,6 +72,32 @@ class CompanyForm(forms.ModelForm):
             ),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Keep a previously saved free-text turnover selectable so editing the
+        # company does not reject a value from before the range dropdown.
+        self._legacy_turnover = ""
+        current = ""
+        if self.instance is not None:
+            current = (self.instance.company_turnover or "").strip()
+        if current:
+            field = self.fields["company_turnover"]
+            known = {value for value, _label in field.choices}
+            if current not in known:
+                field.choices = list(field.choices) + [(current, current)]
+                self._legacy_turnover = current
+
+    def _get_validation_exclusions(self):
+        exclude = super()._get_validation_exclusions()
+        posted = ""
+        if self.is_bound:
+            posted = (self.data.get(self.add_prefix("company_turnover")) or "").strip()
+        # Model choice validation would reject the pre-dropdown free-text value
+        # even after the form field has accepted it.
+        if self._legacy_turnover and posted == self._legacy_turnover:
+            exclude.add("company_turnover")
+        return exclude
+
     def clean_settings(self):
         value = self.cleaned_data.get("settings")
         if value in (None, ""):

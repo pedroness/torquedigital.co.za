@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 
 from .captcha import issue_captcha, refresh_captcha_on_form
@@ -22,7 +22,7 @@ from .forms import (
     SignUpForm,
 )
 from .models import ClientCompany, ClientProfile
-from .permissions import ROLLOUT_GROUP_NAME, is_admin_user, is_rollout_user
+from .permissions import ROLLOUT_GROUP_NAME, is_admin_user, is_rollout_user, signed_in_home
 
 
 def _require_admin(request):
@@ -185,6 +185,10 @@ class CaptchaLoginView(auth_views.LoginView):
     def form_invalid(self, form):
         refresh_captcha_on_form(form, self.request)
         return super().form_invalid(form)
+
+    def get_success_url(self):
+        # Honour an explicit next URL. Otherwise administrators open Enquiries.
+        return self.get_redirect_url() or reverse(signed_in_home(self.request.user))
 
 
 class CaptchaPasswordResetView(auth_views.PasswordResetView):

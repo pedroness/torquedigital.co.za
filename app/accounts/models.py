@@ -46,6 +46,20 @@ class ProjectApplication(models.Model):
         (SIZE_51_200, "Medium: 51–250 employees"),
         (SIZE_200_PLUS, "Large: 251+ employees"),
     ]
+    TURNOVER_UNDER_1M = "under-1m"
+    TURNOVER_1M_5M = "1m-5m"
+    TURNOVER_5M_10M = "5m-10m"
+    TURNOVER_10M_20M = "10m-20m"
+    TURNOVER_20M_50M = "20m-50m"
+    TURNOVER_50M_PLUS = "50m-plus"
+    COMPANY_TURNOVER_CHOICES = [
+        (TURNOVER_UNDER_1M, "Under R1 million"),
+        (TURNOVER_1M_5M, "R1 million – R5 million"),
+        (TURNOVER_5M_10M, "R5 million – R10 million"),
+        (TURNOVER_10M_20M, "R10 million – R20 million"),
+        (TURNOVER_20M_50M, "R20 million – R50 million"),
+        (TURNOVER_50M_PLUS, "R50 million plus"),
+    ]
     MODULE_AI_TEAM = "ai_team"
     MODULE_CONNECTORS = "connectors"
     MODULE_CONTENT_SOCIAL = "content_social"
@@ -82,7 +96,11 @@ class ProjectApplication(models.Model):
         max_length=16,
         choices=COMPANY_SIZE_CHOICES,
     )
-    company_turnover = models.CharField(max_length=100, blank=True)
+    company_turnover = models.CharField(
+        max_length=100,
+        blank=True,
+        choices=COMPANY_TURNOVER_CHOICES,
+    )
     type_of_work = models.TextField(blank=True)
     modules = models.JSONField(default=list)
     what_to_automate = models.TextField()
@@ -289,7 +307,11 @@ class Company(ConsoleRecord):
         blank=True,
         choices=ProjectApplication.COMPANY_SIZE_CHOICES,
     )
-    company_turnover = models.CharField(max_length=100, blank=True)
+    company_turnover = models.CharField(
+        max_length=100,
+        blank=True,
+        choices=ProjectApplication.COMPANY_TURNOVER_CHOICES,
+    )
     type_of_work = models.TextField(blank=True)
     modules = models.JSONField(default=list, blank=True)
     what_to_automate = models.TextField(blank=True)

@@ -12,6 +12,11 @@ def is_admin_user(user):
     return user.groups.filter(name=ADMIN_GROUP_NAME).exists()
 
 
+def signed_in_home(user):
+    """URL name an authenticated user lands on. Administrators open Enquiries."""
+    return "enquiries" if is_admin_user(user) else "rollouts"
+
+
 def set_administrator(user, make_admin):
     """Grant or remove the administrator role (staff flag and the Admin group).
 

@@ -848,6 +848,80 @@ def companies_detail(request, pk):
 
 # ------------------------------------------------------------------ enquiries
 
+# Contact details lead the filled columns. Everything else keeps this order,
+# with columns that have a value on the current tab ahead of empty ones.
+ENQUIRY_LIST_COLUMNS = [
+    {"key": "received", "label": "Received", "contact": False},
+    {"key": "company", "label": "Company", "contact": True},
+    {"key": "name", "label": "Contact name", "contact": True},
+    {"key": "email", "label": "Email", "contact": True},
+    {"key": "website", "label": "Website", "contact": False},
+    {"key": "google_maps_url", "label": "Google share link", "contact": False},
+    {"key": "registration_number", "label": "Registration number", "contact": False},
+    {"key": "address", "label": "Address", "contact": False},
+    {"key": "location", "label": "Location", "contact": False},
+    {"key": "company_size", "label": "Company size (number of employees)", "contact": False},
+    {"key": "company_turnover", "label": "Turnover", "contact": False},
+    {"key": "type_of_work", "label": "Type of work", "contact": False},
+    {"key": "what_to_automate", "label": "What to automate", "contact": False},
+    {"key": "logo", "label": "Logo", "contact": False},
+    {"key": "lookup", "label": "Lookup", "contact": False},
+    {"key": "status", "label": "Status", "contact": False},
+    {"key": "rolled_out", "label": "Rolled out", "contact": False},
+]
+
+
+def _enquiry_column_filled(row, key):
+    enquiry = row["enquiry"]
+    if key == "received":
+        return enquiry.created_at is not None
+    if key == "company":
+        return bool(enquiry.company)
+    if key == "name":
+        return bool(enquiry.name)
+    if key == "email":
+        return bool(enquiry.email)
+    if key == "website":
+        return bool(enquiry.website)
+    if key == "google_maps_url":
+        return bool(enquiry.google_maps_url)
+    if key == "registration_number":
+        return bool(enquiry.registration_number)
+    if key == "address":
+        return bool(enquiry.address.strip())
+    if key == "location":
+        return bool(enquiry.location)
+    if key == "company_size":
+        return bool(row["company_size"])
+    if key == "company_turnover":
+        return bool(enquiry.company_turnover)
+    if key == "type_of_work":
+        return bool(enquiry.type_of_work.strip())
+    if key == "what_to_automate":
+        return bool(enquiry.what_to_automate.strip())
+    if key == "logo":
+        return bool(enquiry.logo)
+    if key == "lookup":
+        return bool(enquiry.lookup_status or enquiry.lookup_note or enquiry.looked_up_at)
+    if key == "status":
+        return bool(enquiry.process_status)
+    if key == "rolled_out":
+        return bool(enquiry.rollout_id)
+    return False
+
+
+def enquiry_list_columns(rows):
+    """Actions first, then filled contact fields, then other filled fields, then blanks."""
+    ranked = []
+    for index, column in enumerate(ENQUIRY_LIST_COLUMNS):
+        filled = any(_enquiry_column_filled(row, column["key"]) for row in rows)
+        ranked.append((0 if filled else 1, 0 if column["contact"] else 1, index, column))
+    ranked.sort()
+    columns = [{"key": "actions", "label": ""}]
+    columns.extend({"key": column["key"], "label": column["label"]} for *_, column in ranked)
+    return columns
+
+
 ENQUIRY_FIELDS = [
     ("name", "Contact name", "Company contact name and client name", "text"),
     ("email", "Email", "Company contact email and client (matched or created by email)", "text"),
@@ -911,6 +985,7 @@ def enquiries_list(request):
             "tabs": tabs,
             "current_status": current_status,
             "process_status_choices": ProjectApplication.PROCESS_STATUS_CHOICES,
+            "columns": enquiry_list_columns(rows),
             "nav_section": "enquiries",
         },
     )

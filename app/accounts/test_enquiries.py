@@ -1,4 +1,5 @@
 import datetime
+import re
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -192,13 +193,17 @@ class EnquiryRolloutTests(TestCase):
         self.assertEqual(company.modules, ["ai_team", "connectors"])
 
 
-    def _last_cell(self, html, enquiry=None):
+    def _first_cell(self, html, enquiry=None):
         enquiry = enquiry or self.enquiry
         start = html.find(f'id="enquiry-{enquiry.pk}"')
         self.assertNotEqual(start, -1)
         row = html[start:html.find("</tr>", start)]
         cells = row.split("<td")
-        return "<td" + cells[-1]
+        return "<td" + cells[1]
+
+    def _headers(self, html):
+        section = html[html.find("<thead>"):html.find("</thead>")]
+        return re.findall(r"<th>([^<]*)</th>", section)
 
     def test_list_is_a_table_with_one_row_per_enquiry(self):
         other = ProjectApplication.objects.create(
@@ -214,17 +219,49 @@ class EnquiryRolloutTests(TestCase):
         self.assertEqual(html.count("<tbody>"), 1)
         self.assertEqual(html.count('id="enquiry-'), 2)
 
-    def test_roll_out_and_delete_are_in_the_last_column(self):
+    def test_roll_out_and_delete_are_in_the_first_column(self):
         self.client.login(username="boss", password="torque-test-pass-123")
         html = self.client.get(reverse("enquiries")).content.decode()
-        last = self._last_cell(html)
-        self.assertIn(">Roll out</button>", last)
-        self.assertIn(">Delete</button>", last)
-        self.assertIn("Delete this enquiry?", last)
-        self.assertIn(reverse("enquiries_delete", args=[self.enquiry.pk]), last)
-        self.assertIn(reverse("enquiries_roll_out", args=[self.enquiry.pk]), last)
-        self.assertNotIn("Look up again", last)
-        self.assertIn('<td class="actions">', last)
+        first = self._first_cell(html)
+        self.assertIn(">Roll out</button>", first)
+        self.assertIn(">Delete</button>", first)
+        self.assertIn("Delete this enquiry?", first)
+        self.assertIn(reverse("enquiries_delete", args=[self.enquiry.pk]), first)
+        self.assertIn(reverse("enquiries_roll_out", args=[self.enquiry.pk]), first)
+        self.assertNotIn("Look up again", first)
+        self.assertIn('<td class="actions">', first)
+
+    def test_filled_fields_lead_with_contact_first(self):
+        ProjectApplication.objects.create(
+            name="Sipho", email="sipho@other.example", company="Other Co",
+            company_size="1-10", what_to_automate="Rostering",
+            website="https://other.example",
+        )
+        self.client.login(username="boss", password="torque-test-pass-123")
+        labels = self._headers(self.client.get(reverse("enquiries")).content.decode())
+        self.assertEqual(
+            labels,
+            [
+                "",
+                "Company",
+                "Contact name",
+                "Email",
+                "Received",
+                "Website",
+                "Company size (number of employees)",
+                "Turnover",
+                "Type of work",
+                "What to automate",
+                "Status",
+                "Google share link",
+                "Registration number",
+                "Address",
+                "Location",
+                "Logo",
+                "Lookup",
+                "Rolled out",
+            ],
+        )
 
     def test_delete_removes_enquiry_and_leaves_rollout_and_company(self):
         self.post_roll_out()
@@ -277,6 +314,10 @@ class EnquiryRolloutTests(TestCase):
         apply_html = self.client.get(reverse("enquiries")).content.decode()
         self.assertIn("Acme Plumbing", apply_html)
         self.assertNotIn("Other Co", apply_html)
+        self.assertIn(">Enquiry <span class=\"count\">1</span>", apply_html)
+        self.assertIn(">Application Review</a>", apply_html)
+        self.assertNotIn(">Application Review <span class=\"count\">0</span>", apply_html)
+        self.assertNotIn(">Quote <span class=\"count\">", apply_html)
         roadmap_html = self.client.get(reverse("enquiries") + "?status=implementation_roadmap").content.decode()
         self.assertIn("Other Co", roadmap_html)
         self.assertNotIn("Acme Plumbing", roadmap_html)

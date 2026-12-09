@@ -6,11 +6,12 @@ from accounts.agent_webhook import fire_agent_webhook
 from accounts.emails import send_application_emails
 from accounts.enquiry_lookup import start_lookup
 from accounts.forms import ProjectApplicationForm
+from accounts.permissions import signed_in_home
 
 
 def home(request):
     if request.user.is_authenticated:
-        return redirect("rollouts")
+        return redirect(signed_in_home(request.user))
     thanks = request.session.pop("application_thanks", False)
     if request.method == "POST":
         form = ProjectApplicationForm(request.POST, request=request)

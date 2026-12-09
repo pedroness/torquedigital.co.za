@@ -89,10 +89,14 @@ class ClientProfileAdmin(admin.ModelAdmin):
 
 @admin.register(ProjectApplication)
 class ProjectApplicationAdmin(admin.ModelAdmin):
-    list_display = ("name", "email", "company", "company_size", "company_turnover", "created_at")
+    list_display = ("name", "email", "company", "company_size", "turnover_display", "created_at")
     search_fields = ("name", "email", "company", "type_of_work", "what_to_automate")
     list_filter = ("company_size", "created_at")
     readonly_fields = ("created_at",)
+
+    @admin.display(description="Company turnover", ordering="company_turnover")
+    def turnover_display(self, obj):
+        return obj.get_company_turnover_display() or "—"
 
 
 @admin.register(SmtpConfig)

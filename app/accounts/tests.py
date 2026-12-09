@@ -8,7 +8,7 @@ from django.urls import reverse
 from .captcha import CAPTCHA_ERROR, SESSION_ANSWER_KEY, SESSION_QUESTION_KEY
 from .forms import ProjectApplicationForm
 from .models import ClientProfile, ProjectApplication
-from .permissions import ADMIN_GROUP_NAME, is_admin_user, set_rollout
+from .permissions import ADMIN_GROUP_NAME, is_admin_user, set_rollout, signed_in_home
 
 
 def post_with_captcha(client, url, data, get_url=None):
@@ -167,6 +167,33 @@ class AdminClientPermissionTests(TestCase):
         self.other.client_profile.refresh_from_db()
         self.assertEqual(self.other.client_profile.name, "Client Two Edited")
         self.assertEqual(self.other.client_profile.company, "Two Inc")
+
+    def test_admin_login_lands_on_enquiries_first(self):
+        response = post_with_captcha(
+            self.client,
+            reverse("login"),
+            {"username": "staffy", "password": "torque-test-pass-123"},
+        )
+        self.assertRedirects(response, reverse("enquiries"))
+        board = self.client.get(reverse("enquiries"))
+        html = board.content.decode()
+        self.assertLess(html.find(">Enquiries</a>"), html.find(">Rollouts</a>"))
+        self.assertLess(html.find(">Rollouts</a>"), html.find(">Agents</a>"))
+        self.assertLess(html.find(">Agents</a>"), html.find(">Companies</a>"))
+
+        self.client.logout()
+        kept = post_with_captcha(
+            self.client,
+            reverse("login"),
+            {"username": "staffy", "password": "torque-test-pass-123", "next": reverse("rollouts")},
+        )
+        self.assertRedirects(kept, reverse("rollouts"))
+
+    def test_admin_home_redirects_to_enquiries(self):
+        self.client.force_login(self.staff_admin)
+        response = self.client.get(reverse("home"))
+        self.assertRedirects(response, reverse("enquiries"))
+        self.assertEqual(signed_in_home(self.client_user), "rollouts")
 
     def test_clients_nav_link_hidden_from_non_admin(self):
         self.client.force_login(self.client_user)
@@ -388,7 +415,7 @@ class ProjectApplicationTests(TestCase):
             "company": "Buyer Co",
             "company_link": "buyer.example.com",
             "company_size": "11-50",
-            "company_turnover": "R8 million",
+            "company_turnover": "5m-10m",
             "type_of_work": "Professional services for retail clients",
             "what_to_automate": "Inbox triage and invoicing",
         }
@@ -403,7 +430,7 @@ class ProjectApplicationTests(TestCase):
         self.assertEqual(application.name, "Alex Buyer")
         self.assertEqual(application.company, "Buyer Co")
         self.assertEqual(application.company_size, "11-50")
-        self.assertEqual(application.company_turnover, "R8 million")
+        self.assertEqual(application.company_turnover, "5m-10m")
         self.assertEqual(application.type_of_work, "Professional services for retail clients")
         self.assertEqual(application.modules, [])
         self.assertEqual(application.what_to_automate, "Inbox triage and invoicing")
@@ -465,7 +492,7 @@ class ProjectApplicationTests(TestCase):
         self.assertIn("alex@example.com", notify.body)
         self.assertIn("Buyer Co", notify.body)
         self.assertIn("Company size (number of employees): Small: 11–50 employees", notify.body)
-        self.assertIn("Company turnover: R8 million", notify.body)
+        self.assertIn("Company turnover: R5 million – R10 million", notify.body)
         self.assertIn("Professional services for retail clients", notify.body)
         self.assertNotIn("Modules of interest", notify.body)
         self.assertNotIn("AI team setup", notify.body)
@@ -479,7 +506,7 @@ class ProjectApplicationTests(TestCase):
         self.assertIn("Company size (number of employees)", html)
         self.assertIn("Small: 11–50 employees", html)
         self.assertIn("Company turnover", html)
-        self.assertIn("R8 million", html)
+        self.assertIn("R5 million – R10 million", html)
         self.assertIn("Type of work", html)
         self.assertIn("Professional services for retail clients", html)
         self.assertNotIn("Modules of interest", html)

@@ -29,7 +29,7 @@ def _notify_bodies(application):
         f"Website: {application.website or ''}\n"
         f"Google share link: {application.google_maps_url or ''}\n"
         f"Company size (number of employees): {size_label}\n"
-        f"Company turnover: {application.company_turnover}\n"
+        f"Company turnover: {application.get_company_turnover_display()}\n"
         f"Type of work:\n{application.type_of_work}\n\n"
         f"What they want to automate:\n{application.what_to_automate}\n\n"
         f"View in admin:\n{admin_url}\n"
@@ -44,7 +44,7 @@ def _notify_bodies(application):
             "website": application.website,
             "google_maps_url": application.google_maps_url,
             "company_size": size_label,
-            "company_turnover": application.company_turnover,
+            "company_turnover": application.get_company_turnover_display(),
             "type_of_work": application.type_of_work,
             "what_to_automate": application.what_to_automate,
             "admin_url": admin_url,
