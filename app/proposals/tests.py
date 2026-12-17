@@ -24,8 +24,9 @@ class ColleenSigningTests(TestCase):
         self.assertContains(response, 'id="place-signed" hidden>Place Signed<input')
         html = response.content.decode()
         self.assertLess(html.index("By signing below"), html.index('id="open-sign"'))
-        self.assertLess(html.index('id="open-sign"'), html.index('id="client"'))
         self.assertLess(html.index('id="open-sign"'), html.index('id="sign-wrap"'))
+        self.assertNotIn('id="client"', html)
+        self.assertNotIn("Authorised signatory", html)
         self.assertLess(html.index('id="signature-pad"'), html.index('id="place-signed"'))
         self.assertEqual(SignedProposal.objects.count(), 0)
 
@@ -52,6 +53,7 @@ class ColleenSigningTests(TestCase):
         self.assertEqual(saved.signed_place, "Cape Town")
         self.assertTrue(bytes(saved.signature_png).startswith(b"\x89PNG"))
         self.assertIn("Creator Concierge (Pty) Ltd", saved.document_html)
+        self.assertIn("Authorised signatory", saved.document_html)
         self.assertIn("Cape Town", saved.document_html)
         self.assertIn("data:image/png;base64,", saved.document_html)
         self.assertNotIn('id="signature-pad"', saved.document_html)
