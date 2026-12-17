@@ -1,0 +1,18 @@
+{% load static %}
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signed proposal · Torque Digital</title>
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+</head>
+<body>
+<main class="board-wrap" style="max-width:40rem;margin:48px auto;padding:24px;">
+  <h1>Signed proposal</h1>
+  <p>Your signed proposal is downloading.</p>
+  <p><a id="signed-download" href="{% url 'colleen_signed' %}?download=1">Download {{ download_name }}</a></p>
+</main>
+<script src="{% static 'proposals/signed.js' %}"></script>
+</body>
+</html>

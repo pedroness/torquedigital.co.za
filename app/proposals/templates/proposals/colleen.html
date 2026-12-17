@@ -1,0 +1,1072 @@
+{% load static %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI Business Operations Programme — Torque Digital</title><style>
+:root{color-scheme:light;--ink:#151719;--muted:#555;--line:#e0e0e0;--bg:#fafafa;--blue:#577fa7;--gold:#bb923c;--green:#27845e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#f5f5f5;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.6;font-size:16px}
+main{max-width:1150px;margin:32px auto;padding:52px 62px;background:white;border:1px solid #e4e4e4;border-radius:12px}
+h1,h2,h3,h4{line-height:1.26;color:#141516;letter-spacing:-.025em;break-after:avoid}
+h1{font-size:2.05rem;margin:2.2rem 0 1rem}h1:first-child{margin-top:0}h2{font-size:1.65rem;margin:2.15rem 0 1rem}h3{font-size:1.3rem;margin:1.6rem 0 .8rem}h4{font-size:1.18rem;margin:1.6rem 0 .85rem}
+p{margin:.65rem 0 1rem}li{margin:.3rem 0}ul{padding-left:1.9rem;margin:.4rem 0 1rem}
+hr{border:0;border-top:1px solid var(--line);margin:2.4rem 0}
+table{border-collapse:collapse;width:100%;margin:.7rem 0 1.5rem;font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+th,td{padding:12px 10px;border-bottom:1px solid #e4e4e4;vertical-align:top;text-align:left}th{font-weight:650;background:#fafafa}td strong{font-weight:650}
+tr:last-child td{border-bottom:1px solid #d6d6d6}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f6f7;border:1px solid #ededee;border-radius:10px;padding:16px;font-size:.86rem;line-height:1.5}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}p code,td code{padding:.08em .25em;background:#f1f2f2;border-radius:3px}
+a{color:#266495}strong{font-weight:650}
+.roadmap-card,.milestone-card,.architecture-card,.state-card{border:1px solid #dedede;background:#fff;border-radius:18px;padding:23px;margin:1.3rem 0 1.6rem;break-inside:avoid}
+.roadmap-card h3{margin:0 0 20px;font-size:1.3rem;letter-spacing:-.02em}
+.chart-scroll{overflow-x:auto}.chart{min-width:575px;display:grid;gap:14px;padding:2px 0 7px}
+.chart-line{display:grid;grid-template-columns:145px minmax(0,1fr);gap:12px;align-items:center}
+.workstream{color:#595959;font-size:1rem;white-space:nowrap}
+.week-numbers{display:grid;grid-template-columns:repeat(12,1fr);font-variant-numeric:tabular-nums;color:#595959;text-align:center;font-size:.95rem}
+.track{height:7px;background:#f0f0f0;border-radius:999px;position:relative}
+.bar{position:absolute;height:7px;border-radius:999px;top:0}
+.milestone-card{padding:0 18px}
+.milestone-row{display:flex;align-items:flex-start;gap:14px;padding:22px 0;border-bottom:1px solid var(--line)}
+.milestone-row:last-child{border-bottom:0}.milestone-icon{width:57px;height:57px;border-radius:14px;display:grid;place-items:center;flex:none}
+.milestone-icon svg{width:28px;height:28px;fill:none;stroke:#151719;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.milestone-content{flex:1}.milestone-content h3{margin:0 0 12px;font-size:1.25rem}.milestone-content ul{margin:0;padding-left:24px}.milestone-content li{margin:.28rem 0}
+.arch-businesses,.arch-grid,.arch-services,.state-branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.arch-box,.arch-services span,.state{padding:11px 12px;border-radius:9px;text-align:center;font-weight:600}
+.arch-platform{background:#234157;color:white;padding:18px;border-radius:12px;text-align:center}.arch-platform h3{color:white;margin:0 0 12px}.arch-grid span,.arch-db{padding:10px;background:#ffffff19;border-radius:8px}.arch-db{margin-top:10px}.arch-arrow{text-align:center;color:#777;font-size:24px;line-height:1.25;padding:5px}
+.gold{background:#f3eee3;color:#272727}.sage{background:#e5ece9;color:#272727}.blue{background:#e4edf6;color:#272727}.red{background:#f7e2e1;color:#272727}
+.arch-services{grid-template-columns:repeat(4,minmax(0,1fr))}.arch-services span{background:#eae8f1;font-size:.9rem}
+.state-route{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:15px}.state-branches{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.state{font-size:.9rem}
+@media(max-width:700px){main{margin:0;border:0;border-radius:0;padding:25px 18px}body{font-size:15px}h1{font-size:1.7rem}.roadmap-card,.architecture-card,.state-card{padding:15px}.arch-services,.state-branches{grid-template-columns:repeat(2,1fr)}th,td{padding:9px 5px;font-size:.85rem}}
+@media print{body{background:white;font-size:10.5pt}main{padding:0;margin:0;border:0;max-width:none}h1{font-size:19pt}h2{font-size:16pt}h3{font-size:13pt}h4{font-size:12pt}table{font-size:9pt}th,td{padding:7px 5px}tr{break-inside:avoid}thead{display:table-header-group}pre{break-inside:auto}.chart-scroll{overflow:visible}.chart{min-width:0}.chart-line{grid-template-columns:108px 1fr;gap:8px}.workstream{font-size:.88rem}.roadmap-card,.milestone-card,.state-card,.architecture-card{break-inside:avoid}.milestone-row{break-inside:avoid}hr{margin:18px 0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:16mm}}
+
+.cost-highlights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 1rem}
+.cost-highlights div{border:1px solid #dedede;border-radius:12px;padding:12px 14px;background:#fafafa}
+.cost-highlights div.initial{background:#e5ece9;border-color:#d0e0d7}
+.cost-highlights span{display:block;color:#555;font-size:.85rem}
+.cost-highlights strong{display:block;font-size:1.5rem;line-height:1.3;margin-top:4px;color:#172c23}
+.final-page{margin-top:2.2rem;padding-top:1rem;border-top:1px solid var(--line)}
+.signature-page td.signature-label,.signature-page td.signature-label+td{height:23mm;vertical-align:bottom}
+@media(max-width:650px){.cost-highlights{grid-template-columns:1fr}.cost-highlights strong{font-size:1.3rem}}
+@media print{
+ .final-page{margin:0;padding:0;border:0;break-before:page;page-break-before:always;break-inside:avoid;page-break-inside:avoid}
+ .final-page h1{margin:0 0 8pt}
+ .cost-page{font-size:10pt}
+ .cost-page p{margin:5pt 0 8pt}
+ .cost-page table{font-size:9pt;margin:5pt 0 8pt}
+ .cost-page th,.cost-page td{padding:5pt 4pt}
+ .cost-page h3{font-size:12pt;margin:9pt 0 5pt}
+ .cost-page li{margin:1pt 0}
+ .cost-page ul{margin:3pt 0 6pt}
+ .cost-highlights{gap:6pt;margin:0 0 7pt}
+ .cost-highlights div{padding:6pt 8pt}
+ .cost-highlights span{font-size:8pt}
+ .cost-highlights strong{font-size:16pt}
+ .signature-page table{margin:5pt 0 9pt}
+ .signature-page th,.signature-page td{padding:6pt}
+ .signature-page h3{margin:12pt 0 6pt}
+}
+
+.sign-wrap { max-width: 1150px; margin: 32px auto 0; padding: 0 62px; }
+@media(max-width:700px){.sign-wrap{margin:0;padding:16px 18px 0}}
+.sign-panel { margin: 0 0 28px; padding: 8px 18px 16px; border: 1px solid #c5d3e2; border-radius: 8px; background: #f4f7fb; }
+.sign-panel h2 { margin: 8px 0; font-size: 1.3rem; }
+.sign-panel label { display: block; margin: 12px 0; font-weight: 650; }
+.sign-panel input[type="text"], .sign-panel input[type="email"] { display: block; width: 100%; max-width: 32rem; margin-top: 4px; padding: 8px 10px; font: inherit; border: 1px solid #78899d; border-radius: 6px; }
+.signature-pad { margin: 8px 0; border: 1px solid #78899d; border-radius: 6px; background: white; touch-action: none; }
+.signature-pad canvas { display: block; width: 100%; height: 160px; }
+.sign-panel button, #back-to-sign { font: inherit; font-weight: 650; border: 0; border-radius: 6px; padding: 10px 14px; background: #234157; color: white; cursor: pointer; }
+#signature-clear { margin: 0 8px 16px 0; background: #5a6b7d; }
+#confirm-sign { background: #27845e; }
+#back-to-sign { display: block; margin: 20px auto; }
+.form-error { color: #8d1d18; font-weight: 650; }
+.drawn-signature { display: block; max-width: 220px; max-height: 70px; }
+@media print { .sign-panel, #back-to-sign, .no-print { display: none !important; } }
+</style></head><body>
+{% if not signed %}
+<div class="sign-wrap">
+<form id="confirm" method="post" action="{% url 'colleen' %}">
+  {% csrf_token %}
+  <div class="sign-panel">
+    <h2>Signature</h2>
+    <p>The agreement can be viewed below.</p>
+    <p>Use your finger or mouse to sign here to agree.</p>
+    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+    <label>Contracting entity / full legal name
+      <input type="text" name="legal_name" value="{{ legal_name }}" autocomplete="organization" required>
+    </label>
+    <label>Registration number, if applicable
+      <input type="text" name="registration_number" value="{{ registration_number }}" autocomplete="off">
+    </label>
+    <label>Billing email
+      <input type="email" name="billing_email" value="{{ billing_email }}" autocomplete="email" required>
+    </label>
+    <button type="button" id="review-agreement">Review agreement</button>
+    <div class="signature-pad">
+      <canvas id="signature-pad"></canvas>
+    </div>
+    <p id="signature-error" class="form-error" hidden>Please sign before confirming.</p>
+    <button type="button" id="signature-clear">Clear</button>
+    <label id="place-signed" hidden>Place Signed<input type="text" id="place-signed-input" name="signed_place" value="{{ signed_place }}" autocomplete="off"></label>
+    <input type="hidden" name="signature" value="">
+    <button type="submit" id="confirm-sign">Confirm and sign</button>
+  </div>
+</form>
+</div>
+{% endif %}
+<main id="agreement-frame"><h1 id="a-more-dependable-ai-workforce">A more dependable AI workforce</h1>
+<p>17 December 2026</p>
+<p>Dear Colleen,</p>
+<p>When we first set up your AI assistants, the aim was to free up your time so you could focus on growing Creator Concierge and Alveleens, rather than spending your days managing routine tasks.</p>
+<p>That objective has not changed. For Creator Concierge, the aim is to leverage the Monetise methodology and its existing AI tools wherever possible to establish a reliable end-to-end process: identifying suitable creators on Instagram, researching and assessing their audiences, preparing personalised proposals designed to convert, and managing outreach and follow-ups through to qualified discovery meetings in your calendar. Alongside this, we want to establish a media asset production capability. Alveleens should benefit from the same infrastructure, adapted to its own lead generation, client enquiries and marketing needs.</p>
+<p>The initial setup has also revealed a practical difficulty. The assistants do not always retain the relevant business context, and they sometimes have to work out how to use a service again even when they have performed the same task before. Giving them more written instructions alone has not adequately solved these problems.</p>
+<p>A further challenge is that online services are increasingly introducing restrictions on AI-driven and automated interactions. Some of these limitations only become apparent when we attempt to carry out a specific task. We therefore need to allow for discovery and adaptation during implementation, whether that means using an alternative permitted integration, developing supporting tooling or adjusting a workflow to include a human-assisted step.</p>
+<p>I propose we address this by building a shared system that keeps your business knowledge, operating instructions, workflows and established procedures outside the individual assistants. This means that when an assistant starts a task, it can be given the right information and instructions, retrieve previously tested procedures and report its progress. Where necessary, we will develop connectors, supporting tools and automation scripts to connect existing services and make recurring tasks more consistent. When something goes wrong, we can investigate and improve the process instead of repeatedly starting from scratch.</p>
+<p>Monetise already provides training and AI tools to assess creator engagement and prepare proposals designed to convert. Our intention is to use those existing tools and methodologies first, not rebuild them. We have mapped one of four initial training modules. Reviewing the other three will show us how to connect the tools, manage handovers and identify any genuine gaps.</p>
+<p>For this reason, I have structured the programme in phases. We start by translating the training and confirming what can be delivered. We then build the shared infrastructure and roll out the commercial capabilities in stages, starting with the creator acquisition and booking process. Each phase has a clear deliverable and completion milestone, so you can review progress and decide when to proceed.</p>
+<p>The proposed programme budget is R260,000, with an initial phase of R60,000 and a commencement payment of R36,000. The attached scope sets out the proposed phases and how their performance will be assessed.</p>
+<p>The aim is not simply to give you more AI assistants. It is to establish a dependable way for your businesses to get work done, build on what has been learned and make progress towards your commercial objectives.</p>
+<p>Kind regards,</p>
+<p>Pedro de Jesus Ferreira Urban Legend Makers (Pty) Ltd t/a Torque Digital</p>
+<hr />
+<h1 id="technical-proposal-ai-business-operations-programme">Technical proposal: AI Business Operations Programme</h1>
+<p><strong>Prepared for:</strong> Colleen Alves<br />
+<strong>Businesses:</strong> Creator Concierge and Alveleens<br />
+<strong>Prepared by:</strong> Pedro de Jesus Ferreira<br />
+<strong>Contracting supplier:</strong> Urban Legend Makers (Pty) Ltd t/a Torque Digital<br />
+<strong>Date:</strong> 17 December 2026<br />
+<strong>Status:</strong> Proposed implementation specification; Phase 1 resolves outstanding scope and feasibility.</p>
+<h2 id="1-commercial-objectives-and-programme-boundaries">1. Commercial objectives and programme boundaries</h2>
+<p>The implementation must deliver repeatable, measurable business operations, not merely deploy AI assistants.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Capability</th>
+<th>Commercial objective</th>
+<th>Initial deliverable</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Creator acquisition</td>
+<td>Establish a consistent pipeline of qualified creators</td>
+<td>Instagram prospect discovery and evidence-based qualification</td>
+</tr>
+<tr class="even">
+<td>Lead conversion</td>
+<td>Move qualified prospects towards discovery calls</td>
+<td>Monetise-assisted proposals, approved video pitches, correspondence, follow-ups and calendar bookings</td>
+</tr>
+<tr class="odd">
+<td>Media asset factory</td>
+<td>Reduce manual production effort</td>
+<td>Repeatable creation, review and delivery of brand-specific media assets</td>
+</tr>
+<tr class="even">
+<td>Monetise integration</td>
+<td>Leverage the tools and methodologies already available to Colleen</td>
+<td>Initial vetting and proposal integrations; selected additional capabilities after discovery</td>
+</tr>
+<tr class="odd">
+<td>Alveleens operations</td>
+<td>Reduce the effort required to process client enquiries and create marketing assets</td>
+<td>One enquiry-to-consultation workflow and reuse of the media asset factory</td>
+</tr>
+<tr class="even">
+<td>Operational reliability</td>
+<td>Reduce repeated discovery of business context and service procedures</td>
+<td>External context, workflow control, operational memory, validated connectors, monitoring and exception handling</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Implementation principle:</strong> integrate before developing. Existing Monetise AI tools and methodologies are the preferred source of creator-vetting and conversion-oriented proposal capabilities. The platform orchestrates their use, captures their results and manages handovers. Develop connectors, tooling and local or remote execution scripts wherever necessary to integrate and reliably operate existing services. New business functionality is developed only where a genuine gap has been identified and approved.</p>
+<h2 id="2-architecture">2. Architecture</h2>
+<h3 id="21-logical-system">2.1 Logical system</h3>
+<div class="architecture-card">
+<div class="arch-businesses"><div class="arch-box gold">Creator Concierge</div><div class="arch-box sage">Alveleens</div></div>
+<div class="arch-arrow">↓</div>
+<div class="arch-platform"><h3>Shared AI operations control platform</h3><div class="arch-grid"><span>Business context &amp; intent</span><span>Workflows &amp; routines</span><span>Operational memory &amp; procedures</span><span>Approvals &amp; oversight</span></div><div class="arch-db">Persistent database &amp; authenticated JSON interface</div></div>
+<div class="arch-arrow">↕</div>
+<div class="arch-box blue">Existing or alternative AI agents</div>
+<div class="arch-arrow">↕</div>
+<div class="arch-box sage">Approved connectors, tooling and local or remote execution scripts</div>
+<div class="arch-arrow">↕</div>
+<div class="arch-services"><span>Monetise tools</span><span>Instagram</span><span>Media tools</span><span>Email &amp; calendar</span></div>
+</div>
+
+<p><strong>Architecture components</strong></p>
+<p><strong>Creator Concierge</strong> and <strong>Alveleens</strong></p>
+<p>↓ Separate business profiles, permissions and operating contexts</p>
+<p><strong>Shared AI Operations Control Platform</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Operational component</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Context and intent</td>
+<td>Business objectives, operating bibles, brand guidelines and agent instructions</td>
+</tr>
+<tr class="even">
+<td>Workflow engine and scheduler</td>
+<td>Manage workflow actions, routines, dependencies and execution states</td>
+</tr>
+<tr class="odd">
+<td>Operational memory and procedure registry</td>
+<td>Retrieve known solutions and reusable service interaction procedures</td>
+</tr>
+<tr class="even">
+<td>Approvals and oversight</td>
+<td>Control execution, review decisions and maintain execution history</td>
+</tr>
+<tr class="odd">
+<td>Persistent database</td>
+<td>Store versioned definitions, business data, execution records, procedures and approvals</td>
+</tr>
+</tbody>
+</table>
+<p>↓ Authenticated JSON execution interface; results returned to oversight and persistent storage</p>
+<p><strong>Existing or alternative AI agents</strong></p>
+<p>↕ Approved connectors, supporting tooling and automation scripts</p>
+<table>
+<thead>
+<tr class="header">
+<th>External service</th>
+<th>Role in the operational workflow</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Monetise tools</td>
+<td>Creator vetting, engagement analysis and conversion-focused proposals</td>
+</tr>
+<tr class="even">
+<td>Instagram</td>
+<td>Authorised creator discovery and contact routes</td>
+</tr>
+<tr class="odd">
+<td>Media production tools</td>
+<td>Generation and editing of branded assets</td>
+</tr>
+<tr class="even">
+<td>Email, calendar and business services</td>
+<td>Approved correspondence, scheduling and business operations</td>
+</tr>
+</tbody>
+</table>
+<p>The system maintains authoritative context and operational state outside individual AI sessions. Agents receive the current task, relevant business instructions, approved procedures and input data; they submit structured outcomes and evidence. The control platform determines whether to advance, retry, pause or escalate.</p>
+<h3 id="22-proposed-implementation-stack">2.2 Proposed implementation stack</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Layer</th>
+<th>Proposed implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Application backend</td>
+<td>Django/Python or equivalent application service</td>
+</tr>
+<tr class="even">
+<td>Persistence</td>
+<td>PostgreSQL; relational entities with versioned JSON/JSONB workflow definitions and execution payloads</td>
+</tr>
+<tr class="odd">
+<td>Administration</td>
+<td>Web-based dashboard for business profiles, agents, routines, workflows, approvals and operations</td>
+</tr>
+<tr class="even">
+<td>Integration</td>
+<td>Authenticated JSON API, provider adapters, dedicated connectors, tooling and versioned automation scripts; supported APIs preferred over UI interaction</td>
+</tr>
+<tr class="odd">
+<td>Execution</td>
+<td>Durable task queue and scheduler; persisted execution checkpoints</td>
+</tr>
+<tr class="even">
+<td>Assets</td>
+<td>Access-controlled file/object storage with metadata, versions and references</td>
+</tr>
+<tr class="odd">
+<td>Credentials</td>
+<td>Server-side secret storage, scoped service accounts and credential references; no plaintext secrets in workflow JSON</td>
+</tr>
+</tbody>
+</table>
+<p>This is a proposed design, to be validated in Phase 1. It does not assume Grok or Monetise exposes an API or any particular automation feature.</p>
+<h3 id="23-business-isolation-and-context-ownership">2.3 Business isolation and context ownership</h3>
+<ul>
+<li>Separate business identifiers, operating instructions, objectives, brand profiles, permissions and data boundaries.</li>
+<li>Shared platform code and reusable connector definitions; separate business-specific accounts and secrets.</li>
+<li>Operating bible changes create versioned records and take effect on subsequent relevant task dispatches.</li>
+<li>Agent context is assembled from the applicable business intent, role, workflow version, current action, approved knowledge and prior execution history.</li>
+<li>Task state, approval status and business records are persisted independently of the AI session.</li>
+<li>Retention, backups, access policy and ownership of business data, generated assets, software and integrations must be agreed before deployment.</li>
+</ul>
+<h2 id="3-proposed-logical-data-model">3. Proposed logical data model</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Entity</th>
+<th>Key fields / relationships</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Business</td>
+<td>id, name, objectives, brand_profile, timezone, status</td>
+</tr>
+<tr class="even">
+<td>OperatingBible</td>
+<td>id, business_id, version, instruction_sections, approval_status, effective_at</td>
+</tr>
+<tr class="odd">
+<td>Agent</td>
+<td>id, business_id, name, role, job_specification, provider_adapter, allowed_services, status</td>
+</tr>
+<tr class="even">
+<td>Workflow</td>
+<td>id, business_id, name, purpose, active_version_id, forensics_setting</td>
+</tr>
+<tr class="odd">
+<td>WorkflowVersion</td>
+<td>id, workflow_id, version, JSON definition, approval_status, published_at</td>
+</tr>
+<tr class="even">
+<td>AgentWorkflow</td>
+<td>agent_id, workflow_id, assignment_state, execution_mode_override</td>
+</tr>
+<tr class="odd">
+<td>Routine</td>
+<td>id, business_id, workflow_id, trigger, schedule, timezone, enabled</td>
+</tr>
+<tr class="even">
+<td>Action</td>
+<td>action_id, workflow_version_id, agent_role, input_schema, output_schema, judgment_criteria, approval_rule, connector_ref</td>
+</tr>
+<tr class="odd">
+<td>Connector</td>
+<td>id, service, supported_operations, command_reference, credential_ref, permission_scope, status</td>
+</tr>
+<tr class="even">
+<td>ToolScript</td>
+<td>id, connector_id, version, local_or_remote_command_ref, input_schema, output_schema, timeout, validation_rules, approval_status</td>
+</tr>
+<tr class="odd">
+<td>ServiceProcedure</td>
+<td>id, connector_id, version, preconditions, navigation/API steps, expected_result, validation, fallback, last_verified_at</td>
+</tr>
+<tr class="even">
+<td>WorkflowRun</td>
+<td>id, workflow_version_id, business_id, mode, status, current_action_id, input_ref, start/end timestamps</td>
+</tr>
+<tr class="odd">
+<td>ActionRun</td>
+<td>id, workflow_run_id, action_id, attempt, status, input/output refs, decision_reason, evidence_refs, error_code, timestamps</td>
+</tr>
+<tr class="even">
+<td>Approval</td>
+<td>id, action_run_id, artifact_version_id, approver, decision, comments, decided_at</td>
+</tr>
+<tr class="odd">
+<td>BusinessRecord</td>
+<td>id, business_id, record_type, state, payload, source_refs, version</td>
+</tr>
+<tr class="even">
+<td>KnowledgeRecord</td>
+<td>id, business_id, category, content, evidence_refs, source_run_id, review_status</td>
+</tr>
+<tr class="odd">
+<td>Asset</td>
+<td>id, business_id, asset_type, storage_ref, version, source_refs, review_status</td>
+</tr>
+<tr class="even">
+<td>AuditEvent</td>
+<td>id, business_id, actor, event_type, entity_ref, timestamp, metadata</td>
+</tr>
+</tbody>
+</table>
+<p>An approved workflow version is immutable for a running execution unless an explicit migration is authorised. A workflow change creates a new version. Records and outputs remain traceable to the versions and sources used.</p>
+<h2 id="4-json-execution-contract">4. JSON execution contract</h2>
+<h3 id="41-illustrative-workflow-definition">4.1 Illustrative workflow definition</h3>
+<p>The following is representative rather than a final schema; the exact Monetise tool contracts are a discovery deliverable.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;workflow_id&quot;</span><span class="fu">:</span> <span class="st">&quot;cc.creator_acquisition&quot;</span><span class="fu">,</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;business_id&quot;</span><span class="fu">:</span> <span class="st">&quot;creator_concierge&quot;</span><span class="fu">,</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;version&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;objective&quot;</span><span class="fu">:</span> <span class="st">&quot;Move qualified creators to booked discovery meetings&quot;</span><span class="fu">,</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;execution_mode&quot;</span><span class="fu">:</span> <span class="st">&quot;standard&quot;</span><span class="fu">,</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;trigger&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;manual_or_scheduled&quot;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;actions&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;vet_creator&quot;</span><span class="fu">,</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;agent_role&quot;</span><span class="fu">:</span> <span class="st">&quot;platform_specialist&quot;</span><span class="fu">,</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;connector_ref&quot;</span><span class="fu">:</span> <span class="st">&quot;monetise.vetting.approved&quot;</span><span class="fu">,</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;input&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;creator_record&quot;</span><span class="ot">,</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;search_criteria&quot;</span><span class="ot">,</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;public_engagement_evidence&quot;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;output&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;vetting_result&quot;</span><span class="ot">,</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;evidence_refs&quot;</span><span class="ot">,</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;decision&quot;</span><span class="ot">,</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;decision_reason&quot;</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;judgment_criteria&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;audience_need&quot;</span><span class="ot">,</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;engagement_quality&quot;</span><span class="ot">,</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;commercial_fit&quot;</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;success_condition&quot;</span><span class="fu">:</span> <span class="st">&quot;output_schema_valid_and_evidence_reviewable&quot;</span><span class="fu">,</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;routes&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;advance&quot;</span><span class="fu">:</span> <span class="st">&quot;prepare_proposal&quot;</span><span class="fu">,</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;hold&quot;</span><span class="fu">:</span> <span class="st">&quot;review_required&quot;</span><span class="fu">,</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;pass&quot;</span><span class="fu">:</span> <span class="st">&quot;close_record&quot;</span><span class="fu">,</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;failure&quot;</span><span class="fu">:</span> <span class="st">&quot;exception_review&quot;</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;prepare_proposal&quot;</span><span class="fu">,</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;agent_role&quot;</span><span class="fu">:</span> <span class="st">&quot;proposal_agent&quot;</span><span class="fu">,</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;connector_ref&quot;</span><span class="fu">:</span> <span class="st">&quot;monetise.proposal.approved&quot;</span><span class="fu">,</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;input&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;approved_creator_assessment&quot;</span><span class="ot">,</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;audience_opportunity&quot;</span><span class="ot">,</span></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;creator_concierge_brand_context&quot;</span></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;output&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;proposal_asset_ref&quot;</span><span class="ot">,</span></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;revenue_assumptions&quot;</span><span class="ot">,</span></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;proposal_version&quot;</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;next_action&quot;</span><span class="fu">:</span> <span class="st">&quot;colleen_review&quot;</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;colleen_review&quot;</span><span class="fu">,</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;action_type&quot;</span><span class="fu">:</span> <span class="st">&quot;human_approval&quot;</span><span class="fu">,</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;required_inputs&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;proposal_asset_ref&quot;</span><span class="ot">,</span> <span class="st">&quot;proposal_version&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;routes&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;approved&quot;</span><span class="fu">:</span> <span class="st">&quot;record_and_assemble_pitch&quot;</span><span class="fu">,</span></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;changes_requested&quot;</span><span class="fu">:</span> <span class="st">&quot;prepare_proposal&quot;</span><span class="fu">,</span></span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;rejected&quot;</span><span class="fu">:</span> <span class="st">&quot;close_record&quot;</span></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>This is a workflow fragment, not a complete executable pipeline. Other action definitions, connector contracts and routes are finalised during Phase 1.</p>
+<h3 id="42-action-dispatch-and-result">4.2 Action dispatch and result</h3>
+<p>Illustrative authenticated task dispatch:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;run_id&quot;</span><span class="fu">:</span> <span class="st">&quot;run_001&quot;</span><span class="fu">,</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;action_run_id&quot;</span><span class="fu">:</span> <span class="st">&quot;action_001&quot;</span><span class="fu">,</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;business_id&quot;</span><span class="fu">:</span> <span class="st">&quot;creator_concierge&quot;</span><span class="fu">,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;workflow_version&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;operating_bible_version&quot;</span><span class="fu">:</span> <span class="dv">3</span><span class="fu">,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;action_id&quot;</span><span class="fu">:</span> <span class="st">&quot;vet_creator&quot;</span><span class="fu">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;execution_mode&quot;</span><span class="fu">:</span> <span class="st">&quot;forensics&quot;</span><span class="fu">,</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;context_ref&quot;</span><span class="fu">:</span> <span class="st">&quot;context_snapshot_001&quot;</span><span class="fu">,</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;input_ref&quot;</span><span class="fu">:</span> <span class="st">&quot;creator_record_001&quot;</span><span class="fu">,</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;procedure_ref&quot;</span><span class="fu">:</span> <span class="st">&quot;monetise_vetting_v1&quot;</span><span class="fu">,</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;allowed_connector_operations&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;evaluate_creator&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;required_response_schema&quot;</span><span class="fu">:</span> <span class="st">&quot;creator_vetting_result_v1&quot;</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Illustrative structured result:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;run_id&quot;</span><span class="fu">:</span> <span class="st">&quot;run_001&quot;</span><span class="fu">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;action_run_id&quot;</span><span class="fu">:</span> <span class="st">&quot;action_001&quot;</span><span class="fu">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;succeeded&quot;</span><span class="fu">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;output_ref&quot;</span><span class="fu">:</span> <span class="st">&quot;vetting_result_001&quot;</span><span class="fu">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;decision&quot;</span><span class="fu">:</span> <span class="st">&quot;advance&quot;</span><span class="fu">,</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;decision_reason&quot;</span><span class="fu">:</span> <span class="st">&quot;Evidence supports further opportunity assessment.&quot;</span><span class="fu">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;evidence_refs&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;observed_profile_evidence_001&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;procedure_version&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;exceptions&quot;</span><span class="fu">:</span> <span class="ot">[]</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>The controller validates the submitted data before advancing. Failed schema validation, missing evidence or an unmet approval gate must not be treated as success.</p>
+<h3 id="43-execution-state-and-judgment-oversight">4.3 Execution state and judgment oversight</h3>
+<div class="state-card"><div class="state-route"><span class="state blue">Queued</span><span>→</span><span class="state blue">Running</span><span>→</span><span class="state sage">Completed</span></div><div class="state-branches"><div class="state gold">Awaiting approval</div><div class="state gold">Paused</div><div class="state gold">Retry pending</div><div class="state red">Failed / Cancelled</div></div></div>
+
+<p><strong>Execution state transitions</strong></p>
+<p><strong>Normal execution path:</strong> Queued → Running → Completed</p>
+<table>
+<thead>
+<tr class="header">
+<th>Current state</th>
+<th>Event</th>
+<th>Next state</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Queued</td>
+<td>Action dispatched</td>
+<td>Running</td>
+</tr>
+<tr class="even">
+<td>Running</td>
+<td>Approval required</td>
+<td>Awaiting approval</td>
+</tr>
+<tr class="odd">
+<td>Awaiting approval</td>
+<td>Approved</td>
+<td>Queued</td>
+</tr>
+<tr class="even">
+<td>Awaiting approval</td>
+<td>Changes requested</td>
+<td>Paused</td>
+</tr>
+<tr class="odd">
+<td>Running</td>
+<td>Intervention required</td>
+<td>Paused</td>
+</tr>
+<tr class="even">
+<td>Paused</td>
+<td>Authorised resume</td>
+<td>Queued</td>
+</tr>
+<tr class="odd">
+<td>Running</td>
+<td>Recoverable failure</td>
+<td>Retry pending</td>
+</tr>
+<tr class="even">
+<td>Retry pending</td>
+<td>Retry authorised or scheduled</td>
+<td>Queued</td>
+</tr>
+<tr class="odd">
+<td>Running</td>
+<td>Non-recoverable failure</td>
+<td>Failed</td>
+</tr>
+<tr class="even">
+<td>Running</td>
+<td>Successful completion</td>
+<td>Completed</td>
+</tr>
+<tr class="odd">
+<td>Running</td>
+<td>Cancellation authorised</td>
+<td>Cancelled</td>
+</tr>
+</tbody>
+</table>
+<p>Completed, failed and cancelled are terminal states for the current execution unless an expressly authorised new run is created.</p>
+<ul>
+<li><strong>Standard mode:</strong> an agent may execute assigned workflow actions within its permissions and approval rules; results are durably recorded.</li>
+<li><strong>Judgment Forensics mode:</strong> dispatch one action at a time; require structured observations, decision rationale and evidence; allow supervisory intervention before issuing the next action.</li>
+<li>Per-workflow configuration and authorised administrative overrides control execution mode.</li>
+<li>Approval, pause and resume must preserve the completed work and checkpoint.</li>
+<li>External writes, messages and calendar actions require idempotency safeguards and result verification before retries.</li>
+</ul>
+<h2 id="5-integration-engineering-and-procedure-memory">5. Integration engineering and procedure memory</h2>
+<h3 id="51-monetise-tool-discovery">5.1 Monetise tool discovery</h3>
+<p>The initial Monetise training and tools are source material for engineering, not assumed to be new software owned by this programme. Phase 1 must establish for each selected tool:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Field</th>
+<th>Required discovery output</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Tool identity</td>
+<td>Name, purpose, available account/licence and authorised access route</td>
+</tr>
+<tr class="even">
+<td>Inputs</td>
+<td>Required fields, formats, supporting evidence and restrictions</td>
+</tr>
+<tr class="odd">
+<td>Outputs</td>
+<td>Result format, assessable content, data export and persistent result references</td>
+</tr>
+<tr class="even">
+<td>Interface</td>
+<td>Supported API, documented browser-assisted operation or human-assisted step</td>
+</tr>
+<tr class="odd">
+<td>Operating procedure</td>
+<td>Preconditions, tested workflow, validation and fallback</td>
+</tr>
+<tr class="even">
+<td>Dependency</td>
+<td>Account permissions, subscription, limits, prerequisites and owner</td>
+</tr>
+<tr class="odd">
+<td>Integration decision</td>
+<td>Reuse as-is, permitted connector, assisted use, or assessed gap</td>
+</tr>
+<tr class="even">
+<td>Acceptance</td>
+<td>Example input, expected result and end-to-end validation method</td>
+</tr>
+</tbody>
+</table>
+<p>Where existing tools produce engagement assessments or conversion-focused proposals, reuse and validate those outputs. Do not duplicate the tool's internal model or methodology unnecessarily.</p>
+<h3 id="52-connector-tooling-and-script-development">5.2 Connector, tooling and script development</h3>
+<p>Develop purpose-built connectors and supporting tooling where existing integrations are insufficient. Each approved action may reference a versioned local or remote script, a supported API operation, or a documented assisted procedure. Examples include input transformation, data extraction through permitted interfaces, service-specific navigation, asset handovers, result validation, and calendar or email integration.</p>
+<p>Each script or tool must define its execution environment, authenticated command reference, typed JSON input and output, credential reference, permissions, timeout, exit/error status, retry policy and result verification. Execution must be restricted to approved commands, with controlled retries, redacted logs and persisted results. Reusable scripts and connectors belong to the service procedure registry rather than being rediscovered or regenerated by an agent on every run. The exact scripts and integrations are determined by Phase 1 and the approved scope of each implementation phase.</p>
+<h3 id="53-service-interaction-library">5.3 Service interaction library</h3>
+<p>Maintain a versioned procedure registry to reduce repeated discovery of the same task. Each procedure records input contract, authenticated entry point, allowed operation, stable interaction or API steps, expected response, success checks, known errors, fallback procedure and verification date.</p>
+<p>If a service interface changes, a run fails validation, or access is restricted, stop or retry within defined bounds and escalate if necessary. Procedure changes must be reviewed and versioned; agents must not bypass provider controls or assume an earlier navigation path remains valid.</p>
+<h3 id="54-security-and-quality-controls">5.4 Security and quality controls</h3>
+<ul>
+<li>Least-privilege access; business separation; encrypted transport and protected storage.</li>
+<li>Approval required before externally visible or high-impact actions according to workflow policy.</li>
+<li>Validate connector results and AI-generated claims against evidence; unverified claims and revenue projections are labelled as assumptions.</li>
+<li>External data and tool responses are treated as input data, not trusted instructions.</li>
+<li>Logging excludes secrets; sensitive records and assets are access-controlled.</li>
+<li>Connector exceptions, access changes, missed schedules and retry exhaustion surface in the administration dashboard.</li>
+</ul>
+<h2 id="6-creator-concierge-discovery-to-meeting-pipeline">6. Creator Concierge: discovery-to-meeting pipeline</h2>
+<p>This workflow is the initial revenue-facing implementation. Monetise is the preferred methodology throughout the end-to-end pipeline, with its existing AI tools leveraged wherever applicable. It draws on the existing mapped training data flow and will be refined after reviewing the other three modules. The initial implementation covers Instagram rather than all channels mentioned in the source training.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Input</th>
+<th>Action / implementation responsibility</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. Brief</td>
+<td>Niche, target count, search criteria, desired audience outcome</td>
+<td>Coordinator assigns the platform specialist and initiates search</td>
+<td>Brief ID, assignment, search criteria</td>
+</tr>
+<tr class="even">
+<td>2. Discovery</td>
+<td>Brief, permitted Instagram discovery access</td>
+<td>Apply the Monetise discovery methodology; find candidates, record source links and observed metrics, deduplicate</td>
+<td>Creator records pending vetting</td>
+</tr>
+<tr class="odd">
+<td>3. Vetting</td>
+<td>Creator data and engagement evidence</td>
+<td>Leverage existing Monetise vetting capabilities; capture evidence and judgment</td>
+<td>Scores, supported decision, rationale; Advance/Hold/Pass</td>
+</tr>
+<tr class="even">
+<td>4. Opportunity assessment</td>
+<td>Qualified creator, existing offers, audience needs</td>
+<td>Apply Monetise methodology; capture recommended product opportunity and revenue assumptions</td>
+<td>Opportunity brief and scenario-based estimates</td>
+</tr>
+<tr class="odd">
+<td>5. Proposal production</td>
+<td>Assessment, brand/pitch guidance</td>
+<td>Invoke existing Monetise proposal tools, review game plan and visual audit, validate output</td>
+<td>Versioned personalised proposal ready for Colleen</td>
+</tr>
+<tr class="even">
+<td>6. Approval and video</td>
+<td>Proposal and evidence</td>
+<td>Colleen reviews, edits, approves and records her own walkthrough; approved material assembled or linked</td>
+<td>Approved video pitch and delivery reference</td>
+</tr>
+<tr class="odd">
+<td>7. Outreach and follow-up</td>
+<td>Approved pitch, permitted contact route</td>
+<td>Apply the Monetise outreach and follow-up methodology; deliver approved pitch, track conversation and respond within approved boundaries</td>
+<td>Conversation history, reply, fit and interest state, next action</td>
+</tr>
+<tr class="even">
+<td>8. Scheduling</td>
+<td>Confirmed interest, fit and agreed time</td>
+<td>Generate calendar event and video-call link; invite and verify both attendees</td>
+<td>Confirmed 15-minute discovery-call booking or closed outcome</td>
+</tr>
+<tr class="odd">
+<td>9. Handover</td>
+<td>Booking, research, objections, agreed opportunity</td>
+<td>Prepare Colleen's briefing; record call outcome when supplied</td>
+<td>Call brief and subsequent outcome record</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Human responsibilities:</strong> Colleen approves the pitch, records the personalised video and conducts the discovery call. Agents coordinate the other approved process steps where feasible. Human intervention is also required where a service cannot be accessed reliably or an approval rule requires it.</p>
+<p><strong>Scope boundary:</strong> a booked discovery call is the endpoint of this initial acquisition workflow. Post-discovery product creation, complete commercial launches and additional channels are not included in Phase 3.</p>
+<h2 id="7-media-asset-factory">7. Media asset factory</h2>
+<ul>
+<li>Business-specific asset briefs: audience, objective, format, brand constraints, references and output requirements.</li>
+<li>Generation through up to two agreed media-generation or editing integrations.</li>
+<li>Capture source references, prompt/brief version, tool, output, review criteria and revisions.</li>
+<li>Human approval and managed asset storage; deliver final approved assets to consuming workflows.</li>
+<li>Reuse the same infrastructure across both brands without sharing restricted brand data.</li>
+<li>Initial verification: one approved asset batch for each business against an agreed brief and quality rubric. Automated publishing and unlimited asset production are outside the initial scope.</li>
+</ul>
+<h2 id="8-delivery-phases-and-acceptance">8. Delivery phases and acceptance</h2>
+<h3 id="phase-1--methodology-digitisation-and-implementation-design">Phase 1 — Methodology digitisation and implementation design</h3>
+<p><strong>Fee: R60,000.</strong></p>
+<p><strong>Dependencies:</strong> authorised access to Monetise profile, training videos, resources and tool accounts. One of four initial training modules has already been mapped. The remaining three modules are to be reviewed, with the proposed allowance of up to 12 hours of remaining video.</p>
+<p><strong>Technical deliverables</strong></p>
+<ul>
+<li>Review existing data flow and every in-scope outstanding tutorial; extract time-referenced instructions and methodology.</li>
+<li>Produce technical workflows with inputs, outputs, state transitions, decision criteria, role assignments, tools, human gates and exceptions.</li>
+<li>Deliver versioned JSON definitions and the tool/integration catalogue described in Section 5.</li>
+<li>Identify reuse opportunities, feasibility constraints, gaps and unresolved assumptions.</li>
+<li>Prioritise workflow implementations; confirm phase boundaries, test cases, acceptance criteria, dependency owners and cost estimates.</li>
+</ul>
+<p><strong>Acceptance:</strong> approved methodology and implementation pack covering the agreed video allowance and mapped deliverables. Phase 1 does not include implementation of every discovered workflow.</p>
+<h3 id="phase-2--shared-ai-operations-infrastructure">Phase 2 — Shared AI operations infrastructure</h3>
+<p><strong>Fee: R70,000.</strong></p>
+<p><strong>Technical deliverables</strong></p>
+<ul>
+<li>Business separation, versioned context and intent, agent roles, access rules and operating bibles.</li>
+<li>Persistent database, authenticated structured JSON interface, workflow execution, routines, scheduler and execution-state management.</li>
+<li>Reusable procedure, connector and script registry; controlled execution of approved local or remote tooling, retries, approvals and checkpointing.</li>
+<li>Admin dashboard, execution history, error reporting and Judgment Forensics.</li>
+<li>Integration feasibility testing for existing Grok assistants and agreed alternatives where not supported.</li>
+</ul>
+<p><strong>Acceptance:</strong> demonstrate a repeatable test workflow in each isolated business profile, including context retrieval, versioned task dispatch, validated output, approval, failed action logging, controlled retry and resume. Any unsupported platform capabilities are documented and an agreed alternative is established.</p>
+<h3 id="phase-3--lead-acquisition-and-meeting-conversion">Phase 3 — Lead acquisition and meeting conversion</h3>
+<p><strong>Fee: R50,000.</strong></p>
+<p><strong>Technical deliverables</strong></p>
+<ul>
+<li>Implement the pipeline in Section 6, initially for Instagram.</li>
+<li>Leverage the existing Monetise vetting and proposal tools through approved interfaces, purpose-built connectors and supporting scripts where necessary, or documented assisted steps.</li>
+<li>Persist lead, evidence, proposal, approvals, conversations and scheduling records.</li>
+<li>Configure operational metrics and exception reports.</li>
+</ul>
+<p><strong>Acceptance:</strong> controlled end-to-end pilot from a prospect through verified vetting and proposal output, Colleen's approval/video pitch, consenting or simulated reply, follow-up state and verified calendar invitation for both parties. Live volumes and conversion targets are set after baseline testing; independent prospects' responses and sales are not guaranteed.</p>
+<h3 id="phase-4--media-asset-factory">Phase 4 — Media asset factory</h3>
+<p><strong>Fee: R30,000.</strong></p>
+<p><strong>Technical deliverables:</strong> implement Section 7; two brand configurations, up to two agreed integrations, versioned outputs, approvals and asset handover.</p>
+<p><strong>Acceptance:</strong> one approved asset batch for each brand, with retained approval record, agreed output formats and traceable source/brief information.</p>
+<h3 id="phase-5--extended-monetise-tool-integration">Phase 5 — Extended Monetise tool integration</h3>
+<p><strong>Fee: R30,000.</strong></p>
+<p><strong>Technical deliverables:</strong> integrate up to two further selected Monetise tools or workflows from Phase 1 beyond the vetting and proposal integrations in Phase 3. Examples may include opportunity validation, product planning or launch preparation; actual capabilities depend on training and tool discovery. Reuse existing tools before developing new capabilities.</p>
+<p><strong>Acceptance:</strong> demonstrate each approved additional workflow using test or authorised data, including structured inputs/outputs, approval and persistence. Complete digital product creation, commercial launches and checkout implementation are separately scoped.</p>
+<h3 id="phase-6--alveleens-rollout-and-handover">Phase 6 — Alveleens rollout and handover</h3>
+<p><strong>Fee: R20,000.</strong></p>
+<p><strong>Technical deliverables</strong></p>
+<ul>
+<li>Configure Alveleens intent, business knowledge, service offerings, brand and appropriate agent roles.</li>
+<li>Implement one client enquiry-to-consultation workflow: capture, qualify, follow up, schedule and report.</li>
+<li>Reuse the media asset factory under the Alveleens brand configuration.</li>
+<li>Perform final cross-business operational checks; deliver administration and workflow documentation and a handover session.</li>
+</ul>
+<p><strong>Acceptance:</strong> demonstrate the Alveleens workflow, approvals and scheduling and provide operational handover materials for the approved implementations.</p>
+<h3 id="87-proposed-12-week-delivery-schedule">8.7 Proposed 12-week delivery schedule</h3>
+<p>The proposed programme has a targeted implementation period of approximately <strong>12 weeks (three months)</strong> from commencement. Development workstreams will run concurrently where practical, with each later phase separately authorised in writing before it begins.</p>
+<div class="roadmap-card"><h3>Three-month implementation roadmap</h3><div class="chart-scroll"><div class="chart"><div class="chart-line"><span></span><div class="week-numbers"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div></div><div class="chart-line"><span class="workstream">Methodology</span><div class="track" aria-label="Methodology: weeks 1–2"><div class="bar" style="left:0.000000%;width:16.666667%;background:#BB923C"></div></div></div><div class="chart-line"><span class="workstream">Infrastructure</span><div class="track" aria-label="Infrastructure: weeks 3–6"><div class="bar" style="left:16.666667%;width:33.333333%;background:#577FA7"></div></div></div><div class="chart-line"><span class="workstream">Lead conversion</span><div class="track" aria-label="Lead conversion: weeks 5–8"><div class="bar" style="left:33.333333%;width:33.333333%;background:#27845E"></div></div></div><div class="chart-line"><span class="workstream">Media factory</span><div class="track" aria-label="Media factory: weeks 6–9"><div class="bar" style="left:41.666667%;width:33.333333%;background:#829EA8"></div></div></div><div class="chart-line"><span class="workstream">Monetise tools</span><div class="track" aria-label="Monetise tools: weeks 8–11"><div class="bar" style="left:58.333333%;width:33.333333%;background:#6274B2"></div></div></div><div class="chart-line"><span class="workstream">Alveleens</span><div class="track" aria-label="Alveleens: weeks 9–12"><div class="bar" style="left:66.666667%;width:33.333333%;background:#977697"></div></div></div></div></div></div>
+
+<p><em>All weeks are relative to project commencement.</em></p>
+<table>
+<thead>
+<tr class="header">
+<th>Phase</th>
+<th>Implementation period</th>
+<th style="text-align: right;">Fee</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. Methodology digitisation</td>
+<td>Weeks 1–2</td>
+<td style="text-align: right;">R60,000</td>
+</tr>
+<tr class="even">
+<td>2. Core infrastructure</td>
+<td>Weeks 3–6</td>
+<td style="text-align: right;">R70,000</td>
+</tr>
+<tr class="odd">
+<td>3. Lead acquisition and conversion</td>
+<td>Weeks 5–8</td>
+<td style="text-align: right;">R50,000</td>
+</tr>
+<tr class="even">
+<td>4. Media asset factory</td>
+<td>Weeks 6–9</td>
+<td style="text-align: right;">R30,000</td>
+</tr>
+<tr class="odd">
+<td>5. Extended Monetise integration</td>
+<td>Weeks 8–11</td>
+<td style="text-align: right;">R30,000</td>
+</tr>
+<tr class="even">
+<td>6. Alveleens rollout and handover</td>
+<td>Weeks 9–12</td>
+<td style="text-align: right;">R20,000</td>
+</tr>
+<tr class="odd">
+<td><strong>Total</strong></td>
+<td><strong>12 weeks</strong></td>
+<td style="text-align: right;"><strong>R260,000</strong></td>
+</tr>
+</tbody>
+</table>
+<h4 id="monthly-milestones">Monthly milestones</h4>
+<div class="milestone-card"><div class="milestone-row"><div class="milestone-icon" style="background:#F3EEE3"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m11 8-8 8 8 8M21 8l8 8-8 8M19 6l-6 20"/></svg></div><div class="milestone-content"><h3>Month 1 — Foundations</h3><ul><li>Training methodologies mapped.</li><li>Tools and integration requirements identified.</li><li>Core infrastructure under development.</li></ul></div></div><div class="milestone-row"><div class="milestone-icon" style="background:#E5ECE9"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="7" width="24" height="22" rx="3"/><path d="M10 3v8M22 3v8M4 14h24m-17 7 4 4 7-7"/></svg></div><div class="milestone-content"><h3>Month 2 — Commercial implementation</h3><ul><li>Creator acquisition-to-booking pipeline ready for controlled operational testing.</li><li>Initial Monetise tool integrations.</li><li>Media asset factory under implementation.</li></ul></div></div><div class="milestone-row"><div class="milestone-icon" style="background:#EAE8F1"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13 20l-4 4-2-7 5-5C16 5 23 4 29 3c-1 6-2 13-9 17l-5 5-7-2 5-4M7 26l-4 4"/><circle cx="20" cy="12" r="3"/></svg></div><div class="milestone-content"><h3>Month 3 — Expansion and deployment</h3><ul><li>Extended Monetise integrations.</li><li>Alveleens operational workflows.</li><li>Media asset factory deployment.</li><li>Final testing and handover of commissioned capabilities.</li></ul></div></div></div>
+
+<h4 id="conditions-for-achieving-three-months">Conditions for achieving three months</h4>
+<ul>
+<li>Immediate authorised access to the remaining training material and Monetise tools.</li>
+<li>Concurrent development of infrastructure, connectors and business workflows.</li>
+<li>Prompt Client approvals, decisions and payments for overlapping phases.</li>
+<li>Utilisation of existing AI tools rather than unnecessarily recreating them.</li>
+<li>Strict management of additional scope.</li>
+<li>Adequate development capacity to support concurrent workstreams.</li>
+</ul>
+<p>Phase 1 must validate the remaining workflows, technical feasibility and integration dependencies. Unforeseen third-party constraints, scope changes or delayed dependencies may necessitate adjustments to the schedule. The 12-week period is a target, not an unconditional completion guarantee.</p>
+<h2 id="9-operational-performance-and-measurement">9. Operational performance and measurement</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Qualified leads</td>
+<td>Unique discovered creator records approved to advance following review</td>
+</tr>
+<tr class="even">
+<td>Outreach delivery</td>
+<td>Approved pitches with verified delivery status</td>
+</tr>
+<tr class="odd">
+<td>Reply rate</td>
+<td>Prospects with replies / prospects with verified outreach</td>
+</tr>
+<tr class="even">
+<td>Booking rate</td>
+<td>Unique verified discovery bookings / qualified prospects contacted</td>
+</tr>
+<tr class="odd">
+<td>Follow-up completion</td>
+<td>Due follow-up actions completed or explicitly closed / due follow-up actions</td>
+</tr>
+<tr class="even">
+<td>Media acceptance rate</td>
+<td>Assets passing the agreed review rubric / assets submitted for review</td>
+</tr>
+<tr class="odd">
+<td>Asset turnaround</td>
+<td>Elapsed time from accepted brief to approved delivery</td>
+</tr>
+<tr class="even">
+<td>Workflow completion</td>
+<td>Completed workflow runs / started runs, reported with cancellation and exception categories</td>
+</tr>
+<tr class="odd">
+<td>Intervention rate</td>
+<td>Runs requiring unscheduled human intervention / started runs</td>
+</tr>
+<tr class="even">
+<td>Procedure reuse</td>
+<td>Executions using a previously verified procedure; failures attributed to procedure version where possible</td>
+</tr>
+</tbody>
+</table>
+<p>Baseline measures and commercial performance targets will be agreed after controlled testing. A technically functioning workflow can improve reliability and reduce effort but does not guarantee market response or revenue.</p>
+<h2 id="10-dependencies-exclusions-and-next-steps">10. Dependencies, exclusions and next steps</h2>
+<ul>
+<li>Colleen provides authorised access to training material and Monetise tools, business information, approved accounts, brand assets and timely approvals. Use of training material and tools must be permitted.</li>
+<li>Existing provider capabilities and approved access methods will be verified; no direct API availability or uninterrupted automation is assumed.</li>
+<li>Instagram is the initial creator acquisition channel. Additional channels, workflows, training beyond the allowance, integrations and production volumes require separate scope and approval.</li>
+<li>Hosting, paid advertising, external AI/tool subscriptions, usage fees and other third-party costs are excluded.</li>
+<li>Intellectual property, service support allowances, data ownership and access arrangements remain to be agreed before deployment.</li>
+<li>The detailed schema examples, stack and technical design in this specification are proposed, not claims of existing software or verified third-party capabilities.</li>
+</ul>
+<p><strong>Next step:</strong> sign the commencement agreement on the final page of this document. The R36,000 commencement invoice will then be issued. Restore authorised access to the Monetise training and tools so Phase 1 can commence once payment clears. The supplier will deliver the methodology and scope pack and agree subsequent implementation phases with Colleen.</p>
+
+<hr />
+<h1 id="commercial-agreement--terms-and-conditions">Commercial agreement — terms and conditions</h1>
+<p>These terms apply to the commissioned work between <strong>Urban Legend Makers (Pty) Ltd t/a Torque Digital</strong> (the Supplier) and the contracting client identified in the acceptance section (the Client). Creator Concierge and Alveleens are the intended business beneficiaries of the programme.</p>
+<h3 id="term-1--acceptance-and-authorisation">Term 1 — Acceptance and authorisation</h3>
+<p>Signature of this proposal constitutes authorisation of Phase 1 at R60,000, excluding VAT if applicable, on the terms set out in this document. The initial invoice of R36,000 will be issued upon signature and is payable on receipt. The remaining R24,000 is payable upon acceptance of Phase 1 deliverables. Signature does not automatically commission Phases 2–6. Those phases must be confirmed in writing following scope and feasibility assessment.</p>
+<p>The Client's signatory confirms that they have authority to commission the services, authorise relevant account access and bind the named contracting party.</p>
+<h3 id="term-2--scope-and-change-control">Term 2 — Scope and change control</h3>
+<p>The Supplier's obligations are limited to the deliverables, allowances and acceptance criteria of each commissioned phase. A feature, integration, workflow, tool or requirement discovered during implementation is not automatically included merely because it appears in training material or is relevant to a commercial objective.</p>
+<p>Material changes, new requirements, additional integration complexity or work beyond agreed scope will be documented with the effect on cost, feasibility and schedule. No additional chargeable work will proceed without written approval. The Supplier will seek an appropriately scoped permitted alternative if a required capability is unavailable.</p>
+<h3 id="term-3--client-cooperation-and-implementation-dependencies">Term 3 — Client cooperation and implementation dependencies</h3>
+<p>The Client will provide timely information, approvals, authorised access, licences, training materials, account permissions and nominated decision-makers. Delays, unavailable services, changes to instructions, incomplete materials or delayed approvals may affect the schedule. The Supplier will notify the Client of material dependencies and revise the delivery plan reasonably. Additional work caused by these changes is subject to the change-control procedure.</p>
+<h3 id="term-4--third-party-services-and-technical-feasibility">Term 4 — Third-party services and technical feasibility</h3>
+<p>The programme relies on services, models, tools and platforms not owned or controlled by the Supplier. These may change functionality, terms, access restrictions, pricing, APIs, interfaces or reliability without notice. Some limitations may only be identified during implementation or live testing.</p>
+<p>The Supplier will use reasonable professional efforts to assess feasibility, integrate approved services and propose compliant alternatives. Availability, uninterrupted operation, eligibility for platform access, accuracy of third-party outputs and permanence of third-party integrations are not guaranteed. Material re-engineering resulting from external changes after acceptance is separately scoped unless included in an agreed support arrangement.</p>
+<h3 id="term-5--milestone-acceptance-and-defects">Term 5 — Milestone acceptance and defects</h3>
+<p>At the end of a commissioned phase, the Supplier will provide the agreed deliverables or demonstration and request written acceptance. The Client will review them within seven business days and either confirm acceptance or identify specific material deviations from the agreed acceptance criteria in writing.</p>
+<p>The Supplier will remedy substantiated material defects attributable to its implementation within a reasonable period, without additional charge for work within the agreed scope. New requirements and preference changes follow change control. If the Client does not respond, the Supplier may issue a written reminder and agree a revised review date or pause further work; silence alone is not treated as acceptance of disputed or materially incomplete deliverables.</p>
+<h3 id="term-6--payment-and-project-suspension">Term 6 — Payment and project suspension</h3>
+<p>The Supplier will issue invoices in accordance with the agreed phase payment schedule. Commencement invoices are payable on receipt and acceptance invoices are payable upon written acceptance. The Supplier may pause further services or defer the start of a later phase on written notice where undisputed amounts are overdue, until payment is received. Delivery dates may be adjusted accordingly.</p>
+<p>The Client must notify the Supplier promptly of any genuine invoice discrepancy and pay undisputed amounts when due. The Supplier will not withhold Client-owned data as leverage for payment.</p>
+<h3 id="term-7--cancellation-or-termination">Term 7 — Cancellation or termination</h3>
+<p>Either party may terminate an uncompleted commissioned phase by written notice, subject to applicable legal rights. In the event of cancellation, the Client is responsible for properly performed work up to the effective termination date and reasonable, previously approved non-cancellable third-party commitments, less payments already made.</p>
+<p>Any unearned prepaid balance will be reconciled and refunded where due. The Supplier will provide paid-for completed deliverables and an orderly handover of Client-owned data, subject to applicable rights and third-party restrictions. Either party may terminate for a material breach that remains uncured after ten business days' written notice, or sooner where the law permits.</p>
+<h3 id="term-8--intellectual-property-and-licensing">Term 8 — Intellectual property and licensing</h3>
+<p>The Client retains ownership of its business data, brand assets and original materials. The Supplier retains ownership of its pre-existing intellectual property, reusable frameworks, general-purpose platform code, connectors, scripts, tooling, methodologies and improvements developed for reuse, subject to third-party rights.</p>
+<p>Ownership, licence terms, source-code access, deployment rights and handover arrangements for any bespoke or shared software developed under later phases will be expressly agreed in writing before Phase 2 is commissioned. The Client will receive the commissioned Phase 1 documentation and a continuing right to use those paid-for documents for its internal business operations, subject to third-party training/IP restrictions. No ownership transfer of Monetise or other third-party intellectual property is implied.</p>
+<h3 id="term-9--confidentiality-and-data-protection">Term 9 — Confidentiality and data protection</h3>
+<p>Both parties will keep non-public business information, records, credentials and materials confidential and use them only for authorised project purposes, except where disclosure is legally required or separately authorised. Access will be restricted to authorised personnel and approved service providers.</p>
+<p>Personal information must be handled in accordance with applicable data protection laws, including POPIA. Where the Supplier acts as an operator on behalf of the Client, processing will take place on documented authorised instructions, with appropriate technical and organisational security safeguards, confidentiality, and immediate notification to the Client where there are reasonable grounds to believe unauthorised access or acquisition has occurred. Before live processing, the parties will confirm their respective roles, retention, permitted third-party processors and any additional required operator agreement.</p>
+<h3 id="term-10--commercial-outcomes-and-ai-limitations">Term 10 — Commercial outcomes and AI limitations</h3>
+<p>The Supplier undertakes to provide the agreed technical and operational deliverables with reasonable professional care. The Supplier does not guarantee a particular volume of leads, engagement, bookings, conversions, revenue or profit, as these depend on external platforms, market conditions, prospect behaviour, the Client's offer and other factors beyond the Supplier's control.</p>
+<p>AI-generated assessments, forecasts and content may require validation and human review. Approval gates and operational safeguards form part of the agreed system; the Client remains responsible for business decisions and for approving material commitments made on its behalf.</p>
+<h3 id="term-11--limitation-of-liability--important">Term 11 — Limitation of liability — important</h3>
+<p>To the extent permitted by applicable law, each party is responsible for direct loss caused by its own breach. The Supplier's aggregate liability arising from a commissioned phase is limited to the fees paid or payable for that phase, and neither party is liable for indirect or consequential losses, including anticipated lost profits or revenue.</p>
+<p>These limitations do not apply to fraud, wilful misconduct, gross negligence, or liability that cannot lawfully be limited or excluded. Nothing in this proposal removes mandatory statutory remedies, consumer rights or data protection obligations where applicable.</p>
+<h3 id="term-12--support-and-external-charges">Term 12 — Support and external charges</h3>
+<p>Third-party subscriptions, AI usage, platform charges, hosting and other external expenses are not included unless expressly stated. Ongoing operational monitoring, routine maintenance and adaptation to changes in third-party services are available under a separately agreed support arrangement. This does not relieve the Supplier of its obligations to address in-scope implementation defects.</p>
+<h3 id="term-13--events-outside-reasonable-control">Term 13 — Events outside reasonable control</h3>
+<p>Neither party is responsible for a delay or failure to the extent caused by events outside its reasonable control, provided it promptly notifies the other party and takes reasonable steps to mitigate the effects. The parties will review affected timelines and agree whether to resume, revise or terminate the affected work. Accrued payment obligations for properly completed work remain subject to applicable rights.</p>
+<h3 id="term-14--governing-law-and-disputes">Term 14 — Governing law and disputes</h3>
+<p>The parties will first seek to resolve disputes through good-faith discussions. If unresolved, either party may pursue available remedies in a court of competent jurisdiction. The agreement is governed by the laws of South Africa, without prejudice to mandatory statutory protections.</p>
+
+<section class="final-page cost-page">
+<h1 id="summary-of-costs">Summary of costs and payment schedule</h1>
+<div class="cost-highlights"><div><span>Programme budget</span><strong>R260,000</strong></div><div><span>Phase 1 commitment</span><strong>R60,000</strong></div><div class="initial"><span>Invoice on signature</span><strong>R36,000</strong></div></div>
+<p>The proposed programme budget is <strong>R260,000</strong> (excluding VAT, if applicable). Phase 1 is the initial commitment; all subsequent phases are separately approved after discovery and scope clarification.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Phase</th>
+<th style="text-align: right;">Start payment</th>
+<th style="text-align: right;">Acceptance payment</th>
+<th style="text-align: right;">Fee</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. Methodology digitisation and implementation design</td>
+<td style="text-align: right;">R36,000</td>
+<td style="text-align: right;">R24,000</td>
+<td style="text-align: right;">R60,000</td>
+</tr>
+<tr class="even">
+<td>2. Shared AI operations infrastructure</td>
+<td style="text-align: right;">R35,000</td>
+<td style="text-align: right;">R35,000</td>
+<td style="text-align: right;">R70,000</td>
+</tr>
+<tr class="odd">
+<td>3. Lead acquisition and meeting conversion</td>
+<td style="text-align: right;">R25,000</td>
+<td style="text-align: right;">R25,000</td>
+<td style="text-align: right;">R50,000</td>
+</tr>
+<tr class="even">
+<td>4. Media asset factory</td>
+<td style="text-align: right;">R15,000</td>
+<td style="text-align: right;">R15,000</td>
+<td style="text-align: right;">R30,000</td>
+</tr>
+<tr class="odd">
+<td>5. Extended Monetise tool integration</td>
+<td style="text-align: right;">R15,000</td>
+<td style="text-align: right;">R15,000</td>
+<td style="text-align: right;">R30,000</td>
+</tr>
+<tr class="even">
+<td>6. Alveleens rollout and handover</td>
+<td style="text-align: right;">R10,000</td>
+<td style="text-align: right;">R10,000</td>
+<td style="text-align: right;">R20,000</td>
+</tr>
+<tr class="odd">
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>R136,000</strong></td>
+<td style="text-align: right;"><strong>R124,000</strong></td>
+<td style="text-align: right;"><strong>R260,000</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Phase 1 commencement payment: R36,000, payable on acceptance (via signature).</strong> The supplier will issue the invoice upon receipt of the signed proposal. Work is scheduled to commence once cleared payment and the required access and information have been received. The balance of Phase 1 is payable upon acceptance of the Phase 1 deliverables. Later phases are separately commissioned in writing, with their commencement and acceptance payments due as indicated above. Scope, delivery schedule and fees for subsequent implementation phases are confirmed after Phase 1; additional work requires a separately approved estimate.</p>
+<h3 id="supplier-banking-details">Supplier banking details</h3>
+<ul>
+<li><strong>Supplier:</strong> Urban Legend Makers (Pty) Ltd t/a Torque Digital</li>
+<li><strong>Bank:</strong> First National Bank (FNB)</li>
+<li><strong>Account number:</strong> 62706086073</li>
+<li><strong>Payment reference:</strong> Invoice number as shown on the issued invoice.</li>
+</ul>
+<p>Please verify any subsequent change to banking instructions directly with the supplier through an established contact channel before making payment.</p>
+<h3 id="ongoing-support">Ongoing support</h3>
+<p>Optional managed operations support at <strong>R8,500 per month</strong>, proposed after deployment. Covers agreed monitoring, routine maintenance, connector checks and optimisation within a defined support allowance. Third-party fees and new development are excluded.</p>
+</section>
+<section class="final-page signature-page">
+<h1 id="agreement-to-commence--acceptance-and-signatures">Agreement to commence — acceptance and signatures</h1>
+<p><strong>By signing below, the Client accepts the commercial terms and the preceding technical proposal and payment schedule, authorises Phase 1 at R60,000, and agrees that the R36,000 commencement invoice will be issued upon signature and is payable on receipt. The remaining R24,000 is payable at Phase 1 acceptance. Later phases require separate written approval.</strong></p>
+<h3 id="client">Client</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Field</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Authorised signatory</td>
+<td>Colleen Alves</td>
+</tr>
+<tr class="even">
+<td>Contracting entity / full legal name</td>
+<td class="blank-field">{% if legal_name %}{{ legal_name }}{% else %}________________________________________{% endif %}</td>
+</tr>
+<tr class="odd">
+<td>Registration number, if applicable</td>
+<td class="blank-field">{% if registration_number %}{{ registration_number }}{% else %}________________________________________{% endif %}</td>
+</tr>
+<tr class="even">
+<td>Billing email</td>
+<td class="blank-field">{% if billing_email %}{{ billing_email }}{% else %}________________________________________{% endif %}</td>
+</tr>
+<tr class="odd">
+<td class="signature-label">Signature</td>
+<td class="blank-field">{% if signature_uri %}<img class="drawn-signature" src="{{ signature_uri }}" alt="Signature of {{ legal_name }}">{% else %}________________________________________{% endif %}</td>
+</tr>
+<tr class="even">
+<td>Date</td>
+<td class="blank-field">{% if signed_on %}{{ signed_on }}{% if signed_place %}, {{ signed_place }}{% endif %}{% else %}________________________________________{% endif %}</td>
+</tr>
+</tbody>
+</table>
+<h3 id="supplier">Supplier</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Field</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Contracting entity</td>
+<td>Urban Legend Makers (Pty) Ltd t/a Torque Digital</td>
+</tr>
+<tr class="even">
+<td>Authorised signatory</td>
+<td>Pedro de Jesus Ferreira</td>
+</tr>
+<tr class="odd">
+<td class="signature-label">Signature</td>
+<td class="blank-field">________________________________________</td>
+</tr>
+<tr class="even">
+<td>Date</td>
+<td class="blank-field">________________________________________</td>
+</tr>
+</tbody>
+</table>
+</section>
+</main>
+
+{% if not signed %}
+<button type="button" id="back-to-sign">Back to sign</button>
+<script src="{% static 'proposals/sign.js' %}"></script>
+{% endif %}
+</body></html>

@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "channels",
     "torque_project",
     "accounts.apps.AccountsConfig",
+    "proposals.apps.ProposalsConfig",
     "whitenoise.runserver_nostatic",
 ]
 
