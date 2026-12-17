@@ -15,8 +15,8 @@ from . import views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("colleen/", proposal_views.colleen, name="colleen"),
-    path("colleen/signed/", proposal_views.colleen_signed, name="colleen_signed"),
+    path("proposals/colleen/", proposal_views.colleen, name="colleen"),
+    path("proposals/colleen/signed/", proposal_views.colleen_signed, name="colleen_signed"),
     path("proposals/", proposal_views.proposals_list, name="proposals"),
     path("proposals/<int:pk>/pdf/", proposal_views.proposals_pdf, name="proposals_pdf"),
     path("api/config/smtp/", smtp_webhook.smtp_config, name="smtp_config_webhook"),

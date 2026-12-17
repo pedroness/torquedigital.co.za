@@ -39,7 +39,7 @@ class ColleenSigningTests(TestCase):
         self.weasyprint.stop()
 
     def test_page_shows_the_proposal_and_the_signature_pad(self):
-        response = self.client.get("/colleen/")
+        response = self.client.get("/proposals/colleen/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Dear Colleen,")
         self.assertContains(response, "Use your finger or mouse to sign.")
@@ -66,14 +66,14 @@ class ColleenSigningTests(TestCase):
             signature_png("")
 
     def test_confirm_stores_the_signed_proposal_and_downloads_it(self):
-        response = self.client.post("/colleen/", {
+        response = self.client.post("/proposals/colleen/", {
             "legal_name": "Creator Concierge (Pty) Ltd",
             "registration_number": "2020/123456/07",
             "billing_email": "colleen@example.com",
             "signed_place": "Cape Town",
             "signature": TINY_PNG,
         })
-        self.assertRedirects(response, "/colleen/signed/")
+        self.assertRedirects(response, "/proposals/colleen/signed/")
         saved = SignedProposal.objects.get()
         self.assertEqual(saved.legal_name, "Creator Concierge (Pty) Ltd")
         self.assertEqual(saved.billing_email, "colleen@example.com")
@@ -92,17 +92,17 @@ class ColleenSigningTests(TestCase):
         self.assertEqual(mime, "application/pdf")
         self.assertTrue(content.startswith(b"%PDF"))
 
-        page = self.client.get("/colleen/signed/")
+        page = self.client.get("/proposals/colleen/signed/")
         self.assertContains(page, "Your signed proposal is downloading.")
         self.assertContains(page, 'id="signed-download"')
-        download = self.client.get("/colleen/signed/?download=1")
+        download = self.client.get("/proposals/colleen/signed/?download=1")
         self.assertEqual(download.status_code, 200)
         self.assertEqual(download["Content-Type"], "application/pdf")
         self.assertIn("Colleen-Alves-signed-proposal.pdf", download["Content-Disposition"])
         self.assertTrue(download.content.startswith(b"%PDF"))
 
     def test_missing_signature_is_rejected(self):
-        response = self.client.post("/colleen/", {
+        response = self.client.post("/proposals/colleen/", {
             "legal_name": "Creator Concierge (Pty) Ltd",
             "billing_email": "colleen@example.com",
             "signature": "",
@@ -114,11 +114,11 @@ class ColleenSigningTests(TestCase):
         self.assertEqual(SignedProposal.objects.count(), 0)
 
     def test_signed_page_without_a_signature_returns_to_the_proposal(self):
-        response = self.client.get("/colleen/signed/")
-        self.assertRedirects(response, "/colleen/")
+        response = self.client.get("/proposals/colleen/signed/")
+        self.assertRedirects(response, "/proposals/colleen/")
 
     def test_admin_opens_the_signed_pdf_from_the_console(self):
-        self.client.post("/colleen/", {
+        self.client.post("/proposals/colleen/", {
             "legal_name": "Creator Concierge (Pty) Ltd",
             "billing_email": "colleen@example.com",
             "signature": TINY_PNG,
