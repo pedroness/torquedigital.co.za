@@ -65,6 +65,7 @@ a{color:#266495}strong{font-weight:650}
 }
 
 .phone-hint{display:none;font-weight:450;letter-spacing:0;color:#555;font-size:.85rem;line-height:1.35}
+.confidential-note{margin:0 0 1.6rem;padding:12px 14px;border:1px solid #e0d3b4;border-radius:8px;background:#faf6ee;color:#3d3424;font-size:.95rem}
 .cover-brand{margin:0 0 .35rem;font-size:.92rem;font-weight:650;letter-spacing:.16em;color:#234157}
 h1.cover-title{margin-top:0}
 .cover-lead{margin-top:.15rem;font-size:1.12rem;line-height:1.45}
@@ -86,7 +87,8 @@ h1.cover-title{margin-top:0}
 @media(max-width:700px){.phone-hint{display:block;margin-top:4px}}
 @media print { .sign-panel, #open-sign, .no-print, .phone-hint { display: none !important; } }
 </style></head><body>
-<main id="agreement-frame"><p class="cover-brand">TORQUE DIGITAL</p>
+<main id="agreement-frame"><p class="confidential-note">This proposal is confidential.{% if not signed %} This link will expire in 48 hours.{% endif %}</p>
+<p class="cover-brand">TORQUE DIGITAL</p>
 <h1 class="cover-title" id="building-an-ai-powered-business-growth-engine">Building an AI-Powered Business Growth Engine</h1>
 <p class="cover-lead">A strategic implementation programme for Your Creator Concierge and Alveleens — designed to drive commercial growth, increase operational capacity and reduce reliance on manual processes.</p>
 <p class="cover-meta"><strong>Prepared for</strong> Colleen Alves</p>
