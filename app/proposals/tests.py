@@ -42,7 +42,7 @@ class ColleenSigningTests(TestCase):
         response = self.client.get("/colleen/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Dear Colleen,")
-        self.assertContains(response, "Use your finger or mouse to sign here to agree.")
+        self.assertContains(response, "Use your finger or mouse to sign.")
         self.assertContains(response, 'id="open-sign">Get Started</button>')
         self.assertContains(response, 'id="sign-wrap" hidden')
         self.assertContains(response, 'id="agreement-frame"')

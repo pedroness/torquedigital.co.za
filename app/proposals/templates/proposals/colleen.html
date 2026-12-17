@@ -932,7 +932,6 @@ h1.cover-title{margin-top:0}
   {% csrf_token %}
   <div class="sign-panel">
     <h2>Signature</h2>
-    <p>Use your finger or mouse to sign here to agree.</p>
     {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
     <label>Contracting entity / full legal name
       <input type="text" name="legal_name" value="{{ legal_name }}" autocomplete="organization" required>
@@ -943,6 +942,7 @@ h1.cover-title{margin-top:0}
     <label>Billing email
       <input type="email" name="billing_email" value="{{ billing_email }}" autocomplete="email" required>
     </label>
+    <p>Use your finger or mouse to sign.</p>
     <div class="signature-pad">
       <canvas id="signature-pad"></canvas>
     </div>
