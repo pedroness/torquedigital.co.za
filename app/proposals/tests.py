@@ -1,5 +1,11 @@
+import sys
+from types import ModuleType
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
 from django.core import mail
 from django.test import TestCase
+from django.urls import reverse
 
 from .models import SignedProposal
 from .signing import SignError, signature_png
@@ -8,9 +14,30 @@ TINY_PNG = (
     "data:image/png;base64,"
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )
+PDF_BYTES = b"%PDF-1.4 signed-proposal"
+
+
+class FakeHTML:
+    last = ""
+
+    def __init__(self, string):
+        self.string = string
+
+    def write_pdf(self):
+        FakeHTML.last = self.string
+        return PDF_BYTES
 
 
 class ColleenSigningTests(TestCase):
+    def setUp(self):
+        weasyprint = ModuleType("weasyprint")
+        weasyprint.HTML = FakeHTML
+        self.weasyprint = patch.dict(sys.modules, {"weasyprint": weasyprint})
+        self.weasyprint.start()
+
+    def tearDown(self):
+        self.weasyprint.stop()
+
     def test_page_shows_the_proposal_and_the_signature_pad(self):
         response = self.client.get("/colleen/")
         self.assertEqual(response.status_code, 200)
@@ -52,23 +79,27 @@ class ColleenSigningTests(TestCase):
         self.assertEqual(saved.billing_email, "colleen@example.com")
         self.assertEqual(saved.signed_place, "Cape Town")
         self.assertTrue(bytes(saved.signature_png).startswith(b"\x89PNG"))
-        self.assertIn("Creator Concierge (Pty) Ltd", saved.document_html)
-        self.assertIn("Authorised signatory", saved.document_html)
-        self.assertIn("Cape Town", saved.document_html)
-        self.assertIn("data:image/png;base64,", saved.document_html)
-        self.assertNotIn('id="signature-pad"', saved.document_html)
+        self.assertTrue(bytes(saved.pdf).startswith(b"%PDF"))
+        self.assertIn("Creator Concierge (Pty) Ltd", FakeHTML.last)
+        self.assertIn("Authorised signatory", FakeHTML.last)
+        self.assertIn("Cape Town", FakeHTML.last)
+        self.assertIn("data:image/png;base64,", FakeHTML.last)
+        self.assertNotIn('id="signature-pad"', FakeHTML.last)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("colleen@example.com", mail.outbox[0].to)
-        self.assertEqual(mail.outbox[0].attachments[0][0], "Colleen-Alves-signed-proposal.html")
+        filename, content, mime = mail.outbox[0].attachments[0]
+        self.assertEqual(filename, "Colleen-Alves-signed-proposal.pdf")
+        self.assertEqual(mime, "application/pdf")
+        self.assertTrue(content.startswith(b"%PDF"))
 
         page = self.client.get("/colleen/signed/")
         self.assertContains(page, "Your signed proposal is downloading.")
         self.assertContains(page, 'id="signed-download"')
         download = self.client.get("/colleen/signed/?download=1")
         self.assertEqual(download.status_code, 200)
-        self.assertIn("text/html", download["Content-Type"])
-        self.assertIn("Colleen-Alves-signed-proposal.html", download["Content-Disposition"])
-        self.assertIn(b"Creator Concierge (Pty) Ltd", download.content)
+        self.assertEqual(download["Content-Type"], "application/pdf")
+        self.assertIn("Colleen-Alves-signed-proposal.pdf", download["Content-Disposition"])
+        self.assertTrue(download.content.startswith(b"%PDF"))
 
     def test_missing_signature_is_rejected(self):
         response = self.client.post("/colleen/", {
@@ -85,3 +116,28 @@ class ColleenSigningTests(TestCase):
     def test_signed_page_without_a_signature_returns_to_the_proposal(self):
         response = self.client.get("/colleen/signed/")
         self.assertRedirects(response, "/colleen/")
+
+    def test_admin_opens_the_signed_pdf_from_the_console(self):
+        self.client.post("/colleen/", {
+            "legal_name": "Creator Concierge (Pty) Ltd",
+            "billing_email": "colleen@example.com",
+            "signature": TINY_PNG,
+        })
+        proposal = SignedProposal.objects.get()
+        admin = User.objects.create_user("boss", password="torque-test-pass-123", is_staff=True)
+        viewer = User.objects.create_user("viewer", password="torque-test-pass-123")
+
+        self.client.force_login(viewer)
+        self.assertEqual(self.client.get(reverse("proposals")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("proposals_pdf", args=[proposal.pk])).status_code, 403)
+
+        self.client.force_login(admin)
+        listing = self.client.get(reverse("proposals"))
+        self.assertEqual(listing.status_code, 200)
+        self.assertContains(listing, "Creator Concierge (Pty) Ltd")
+        self.assertContains(listing, reverse("proposals_pdf", args=[proposal.pk]))
+        pdf = self.client.get(reverse("proposals_pdf", args=[proposal.pk]))
+        self.assertEqual(pdf.status_code, 200)
+        self.assertEqual(pdf["Content-Type"], "application/pdf")
+        self.assertIn("inline", pdf["Content-Disposition"])
+        self.assertTrue(pdf.content.startswith(b"%PDF"))

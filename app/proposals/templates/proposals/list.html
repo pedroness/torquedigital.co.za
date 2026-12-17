@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Proposals · Torque Digital{% endblock %}
+{% block extra_css %}{% include "console/_styles.html" %}{% endblock %}
+{% block content %}
+  <div class="board-heading">
+    <h1>Proposals</h1>
+    <p class="note">Signed copies of the proposal. Open a row to read the PDF.</p>
+  </div>
+  {% if proposals %}
+    <div class="table-wrap">
+      <table class="list">
+        <thead><tr><th>Legal name</th><th>Billing email</th><th>Signed</th></tr></thead>
+        <tbody>
+          {% for proposal in proposals %}
+            <tr>
+              <td><a href="{% url 'proposals_pdf' proposal.pk %}">{{ proposal.legal_name }}</a></td>
+              <td>{{ proposal.billing_email }}</td>
+              <td>{{ proposal.signed_on|date:"j M Y" }}{% if proposal.signed_place %}, {{ proposal.signed_place }}{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No signed proposals yet.</p>
+  {% endif %}
+{% endblock %}

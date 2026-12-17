@@ -11,7 +11,7 @@ class SignedProposal(models.Model):
     signed_place = models.CharField(max_length=200, blank=True)
     signed_on = models.DateField()
     signature_png = models.BinaryField()
-    document_html = models.TextField()
+    pdf = models.BinaryField()
 
     class Meta:
         ordering = ["-created_at"]

@@ -15,5 +15,5 @@ class SignedProposalAdmin(admin.ModelAdmin):
         "signed_place",
         "signed_on",
         "signature_png",
-        "document_html",
+        "pdf",
     )
