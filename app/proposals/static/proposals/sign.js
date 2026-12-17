@@ -90,12 +90,17 @@ form.addEventListener('submit', event => {
   signatureCanvas.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
-document.querySelector('#review-agreement').addEventListener('click', () => {
-  document.querySelector('#agreement-frame').scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
+const openSign = document.querySelector('#open-sign');
+const signWrap = document.querySelector('#sign-wrap');
 
-document.querySelector('#back-to-sign').addEventListener('click', () => {
-  document.querySelector('.sign-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
+function revealSignForm() {
+  signWrap.hidden = false;
+  openSign.hidden = true;
+  fitSignature();
+  signWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+openSign.addEventListener('click', revealSignForm);
+if (!signWrap.hidden) fitSignature();
 
 if (placeSignedInput && placeSignedInput.value) showPlaceSigned();

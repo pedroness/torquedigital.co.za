@@ -64,54 +64,23 @@ a{color:#266495}strong{font-weight:650}
  .signature-page h3{margin:12pt 0 6pt}
 }
 
-.sign-wrap { max-width: 1150px; margin: 32px auto 0; padding: 0 62px; }
-@media(max-width:700px){.sign-wrap{margin:0;padding:16px 18px 0}}
+.sign-wrap { margin: 0 0 1.4rem; }
 .sign-panel { margin: 0 0 28px; padding: 8px 18px 16px; border: 1px solid #c5d3e2; border-radius: 8px; background: #f4f7fb; }
 .sign-panel h2 { margin: 8px 0; font-size: 1.3rem; }
 .sign-panel label { display: block; margin: 12px 0; font-weight: 650; }
 .sign-panel input[type="text"], .sign-panel input[type="email"] { display: block; width: 100%; max-width: 32rem; margin-top: 4px; padding: 8px 10px; font: inherit; border: 1px solid #78899d; border-radius: 6px; }
 .signature-pad { margin: 8px 0; border: 1px solid #78899d; border-radius: 6px; background: white; touch-action: none; }
 .signature-pad canvas { display: block; width: 100%; height: 160px; }
-.sign-panel button, #back-to-sign { font: inherit; font-weight: 650; border: 0; border-radius: 6px; padding: 10px 14px; background: #234157; color: white; cursor: pointer; }
+.sign-panel button, #open-sign { font: inherit; font-weight: 650; border: 0; border-radius: 6px; padding: 10px 14px; background: #234157; color: white; cursor: pointer; }
 #signature-clear { margin: 0 8px 16px 0; background: #5a6b7d; }
-#confirm-sign { background: #27845e; }
-#back-to-sign { display: block; margin: 20px auto; }
+#confirm-sign, #open-sign { background: #27845e; }
+#open-sign { display: inline-block; margin: 4px 0 1.4rem; font-size: 1.05rem; padding: 12px 22px; }
 .form-error { color: #8d1d18; font-weight: 650; }
 .drawn-signature { display: block; max-width: 220px; max-height: 70px; }
-@media print { .sign-panel, #back-to-sign, .no-print { display: none !important; } }
+@media print { .sign-panel, #open-sign, .no-print { display: none !important; } }
 </style></head><body>
-{% if not signed %}
-<div class="sign-wrap">
-<form id="confirm" method="post" action="{% url 'colleen' %}">
-  {% csrf_token %}
-  <div class="sign-panel">
-    <h2>Signature</h2>
-    <p>The agreement can be viewed below.</p>
-    <p>Use your finger or mouse to sign here to agree.</p>
-    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
-    <label>Contracting entity / full legal name
-      <input type="text" name="legal_name" value="{{ legal_name }}" autocomplete="organization" required>
-    </label>
-    <label>Registration number, if applicable
-      <input type="text" name="registration_number" value="{{ registration_number }}" autocomplete="off">
-    </label>
-    <label>Billing email
-      <input type="email" name="billing_email" value="{{ billing_email }}" autocomplete="email" required>
-    </label>
-    <button type="button" id="review-agreement">Review agreement</button>
-    <div class="signature-pad">
-      <canvas id="signature-pad"></canvas>
-    </div>
-    <p id="signature-error" class="form-error" hidden>Please sign before confirming.</p>
-    <button type="button" id="signature-clear">Clear</button>
-    <label id="place-signed" hidden>Place Signed<input type="text" id="place-signed-input" name="signed_place" value="{{ signed_place }}" autocomplete="off"></label>
-    <input type="hidden" name="signature" value="">
-    <button type="submit" id="confirm-sign">Confirm and sign</button>
-  </div>
-</form>
-</div>
-{% endif %}
-<main id="agreement-frame"><h1 id="a-more-dependable-ai-workforce">A more dependable AI workforce</h1>
+<main id="agreement-frame">
+<h1 id="a-more-dependable-ai-workforce">A more dependable AI workforce</h1>
 <p>17 December 2026</p>
 <p>Dear Colleen,</p>
 <p>When we first set up your AI assistants, the aim was to free up your time so you could focus on growing Creator Concierge and Alveleens, rather than spending your days managing routine tasks.</p>
@@ -994,12 +963,42 @@ a{color:#266495}strong{font-weight:650}
 <li><strong>Payment reference:</strong> Invoice number as shown on the issued invoice.</li>
 </ul>
 <p>Please verify any subsequent change to banking instructions directly with the supplier through an established contact channel before making payment.</p>
-<h3 id="ongoing-support">Ongoing support</h3>
+<h3 id="ongoing-support">Optional Ongoing Support</h3>
 <p>Optional managed operations support at <strong>R8,500 per month</strong>, proposed after deployment. Covers agreed monitoring, routine maintenance, connector checks and optimisation within a defined support allowance. Third-party fees and new development are excluded.</p>
 </section>
 <section class="final-page signature-page">
 <h1 id="agreement-to-commence--acceptance-and-signatures">Agreement to commence — acceptance and signatures</h1>
 <p><strong>By signing below, the Client accepts the commercial terms and the preceding technical proposal and payment schedule, authorises Phase 1 at R60,000, and agrees that the R36,000 commencement invoice will be issued upon signature and is payable on receipt. The remaining R24,000 is payable at Phase 1 acceptance. Later phases require separate written approval.</strong></p>
+{% if not signed %}
+<button type="button" id="open-sign"{% if error %} hidden{% endif %}>Get Started</button>
+<div class="sign-wrap" id="sign-wrap"{% if not error %} hidden{% endif %}>
+<form id="confirm" method="post" action="{% url 'colleen' %}">
+  {% csrf_token %}
+  <div class="sign-panel">
+    <h2>Signature</h2>
+    <p>Use your finger or mouse to sign here to agree.</p>
+    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+    <label>Contracting entity / full legal name
+      <input type="text" name="legal_name" value="{{ legal_name }}" autocomplete="organization" required>
+    </label>
+    <label>Registration number, if applicable
+      <input type="text" name="registration_number" value="{{ registration_number }}" autocomplete="off">
+    </label>
+    <label>Billing email
+      <input type="email" name="billing_email" value="{{ billing_email }}" autocomplete="email" required>
+    </label>
+    <div class="signature-pad">
+      <canvas id="signature-pad"></canvas>
+    </div>
+    <p id="signature-error" class="form-error" hidden>Please sign before confirming.</p>
+    <button type="button" id="signature-clear">Clear</button>
+    <label id="place-signed" hidden>Place Signed<input type="text" id="place-signed-input" name="signed_place" value="{{ signed_place }}" autocomplete="off"></label>
+    <input type="hidden" name="signature" value="">
+    <button type="submit" id="confirm-sign">Confirm and sign</button>
+  </div>
+</form>
+</div>
+{% endif %}
 <h3 id="client">Client</h3>
 <table>
 <thead>
@@ -1035,38 +1034,9 @@ a{color:#266495}strong{font-weight:650}
 </tr>
 </tbody>
 </table>
-<h3 id="supplier">Supplier</h3>
-<table>
-<thead>
-<tr class="header">
-<th>Field</th>
-<th>Details</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Contracting entity</td>
-<td>Urban Legend Makers (Pty) Ltd t/a Torque Digital</td>
-</tr>
-<tr class="even">
-<td>Authorised signatory</td>
-<td>Pedro de Jesus Ferreira</td>
-</tr>
-<tr class="odd">
-<td class="signature-label">Signature</td>
-<td class="blank-field">________________________________________</td>
-</tr>
-<tr class="even">
-<td>Date</td>
-<td class="blank-field">________________________________________</td>
-</tr>
-</tbody>
-</table>
 </section>
 </main>
-
 {% if not signed %}
-<button type="button" id="back-to-sign">Back to sign</button>
 <script src="{% static 'proposals/sign.js' %}"></script>
 {% endif %}
 </body></html>
